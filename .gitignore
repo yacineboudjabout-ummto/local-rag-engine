@@ -1,0 +1,42 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Written by `next dev` on every start
+frontend/AGENTS.md
+
+# Generated and private data: uploads, indexes, database, run history
+data/**
+!data/**/
+!data/**/.gitkeep
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Model caches
+.cache/
+*.safetensors
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
+
+# Local assistant configuration
+.claude/

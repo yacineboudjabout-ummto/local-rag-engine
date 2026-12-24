@@ -1,0 +1,114 @@
+@import "tailwindcss";
+@import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
+@import "@fontsource-variable/atkinson-hyperlegible-mono/wght.css";
+
+/*
+ * The interface itself has no hue. Colour is reserved for one meaning: which retrieval strategy
+ * produced a result. The four strategy colours were checked for colour-vision deficiencies
+ * against both surfaces, and always appear next to the strategy's name.
+ */
+:root {
+  color-scheme: dark;
+  --plane: #14181b;
+  --surface: #1b2024;
+  --raised: #262d32;
+  --line: #2e353b;
+  --line-strong: #4b565f;
+  --ink: #e9edef;
+  --ink-2: #a3afb7;
+  --dense: #338ced;
+  --bm25: #e76624;
+  --hybrid: #00a888;
+  --rerank: #d28e05;
+  --good: #53c556;
+  --warn: #fbb315;
+  --bad: #f07f80;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --plane: #eef1f2;
+  --surface: #ffffff;
+  --raised: #e4e9eb;
+  --line: #d9dfe2;
+  --line-strong: #98a4ab;
+  --ink: #171c1f;
+  --ink-2: #55616a;
+  --dense: #257de0;
+  --bm25: #f47230;
+  --hybrid: #00b894;
+  --rerank: #f2a600;
+  --good: #006c10;
+  --warn: #8a5a00;
+  --bad: #b32425;
+}
+
+@theme inline {
+  --color-plane: var(--plane);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-dense: var(--dense);
+  --color-bm25: var(--bm25);
+  --color-hybrid: var(--hybrid);
+  --color-rerank: var(--rerank);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+
+  /* Atkinson Hyperlegible keeps I, l, 1 and O, 0 apart, which matters in an application that is
+     largely about finding exact identifiers. */
+  --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+  --font-mono: "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace;
+
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.2rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.35rem;
+  --text-base: 0.9688rem;
+  --text-base--line-height: 1.55rem;
+}
+
+@layer base {
+  body {
+    background: var(--plane);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+  }
+
+  button:not(:disabled),
+  [role="button"],
+  summary,
+  select {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--ink);
+    color: var(--plane);
+  }
+
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

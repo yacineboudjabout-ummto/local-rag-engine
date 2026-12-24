@@ -1,0 +1,733 @@
+{
+  "name": "Nimbus handbook",
+  "version": "1.0",
+  "description": "Questions about 14 documents of a fictional cloud storage company. Written for this project; no real company, person or product is described.",
+  "documents": [
+    "billing-and-quotas.md",
+    "data-retention.md",
+    "deployment-guide.md",
+    "disaster-recovery.pdf",
+    "edge-appliance-datasheet.pdf",
+    "employee-handbook.md",
+    "error-code-reference.md",
+    "gateway-operations.md",
+    "incident-response.md",
+    "networking.md",
+    "observability.md",
+    "python-sdk.md",
+    "security-policy.pdf",
+    "storage-engine.md"
+  ],
+  "questions": [
+    {
+      "id": "semantic-01",
+      "category": "semantic",
+      "question": "Do we stop serving customers when the system that counts their calls goes down?",
+      "evidence": [
+        {
+          "document": "gateway-operations.md",
+          "quote": "it lets traffic through without limits"
+        }
+      ],
+      "expected_answer": "No. The gateway fails open and lets traffic through without limits."
+    },
+    {
+      "id": "semantic-02",
+      "category": "semantic",
+      "question": "Why do idle clients get kicked off, and what should we tell them?",
+      "evidence": [
+        {
+          "document": "gateway-operations.md",
+          "quote": "Connections that stay silent are closed after 75 seconds"
+        }
+      ],
+      "expected_answer": "Silent connections are closed after 75 seconds; enable keep-alive probes."
+    },
+    {
+      "id": "semantic-03",
+      "category": "semantic",
+      "question": "How come disk space is not freed right after I remove something from the database?",
+      "evidence": [
+        {
+          "document": "storage-engine.md",
+          "quote": "Deleting a key only writes a marker, known as a tombstone"
+        }
+      ],
+      "expected_answer": "Deletion writes a tombstone; compaction reclaims the space after at least 72 hours."
+    },
+    {
+      "id": "semantic-04",
+      "category": "semantic",
+      "question": "How do we notice data that has silently gone bad if no one ever opens it?",
+      "evidence": [
+        {
+          "document": "storage-engine.md",
+          "quote": "a scrubber reads the complete data set once every 14 days"
+        }
+      ],
+      "expected_answer": "A scrubber reads the complete data set every 14 days."
+    },
+    {
+      "id": "semantic-05",
+      "category": "semantic",
+      "question": "I was paged in the middle of the night. Do I still have to show up early?",
+      "evidence": [
+        {
+          "document": "incident-response.md",
+          "quote": "Engineers who are woken between 22:00 and 07:00 local time"
+        }
+      ],
+      "expected_answer": "No. Engineers woken between 22:00 and 07:00 take the following morning off."
+    },
+    {
+      "id": "semantic-06",
+      "category": "semantic",
+      "question": "Will someone be blamed in the write-up after an outage?",
+      "evidence": [
+        {
+          "document": "incident-response.md",
+          "quote": "Reviews are blameless: they describe what the system allowed to happen"
+        }
+      ],
+      "expected_answer": "No, reviews are blameless."
+    },
+    {
+      "id": "semantic-07",
+      "category": "semantic",
+      "question": "Can I ship a new version right before the weekend?",
+      "evidence": [
+        {
+          "document": "deployment-guide.md",
+          "quote": "There are no scheduled releases on Fridays"
+        }
+      ],
+      "expected_answer": "There are no scheduled releases on Fridays."
+    },
+    {
+      "id": "semantic-08",
+      "category": "semantic",
+      "question": "Why must I split removing a database field over several versions?",
+      "evidence": [
+        {
+          "document": "deployment-guide.md",
+          "quote": "a migration has to be compatible with the version before it"
+        }
+      ],
+      "expected_answer": "A rollback does not undo migrations, so each must work with the previous version."
+    },
+    {
+      "id": "semantic-09",
+      "category": "semantic",
+      "question": "What happens if I tag measurements with a customer's identifier?",
+      "evidence": [
+        {
+          "document": "observability.md",
+          "quote": "Each distinct label value creates a new time series"
+        }
+      ],
+      "expected_answer": "Each distinct value creates a new time series and can overload the metrics cluster."
+    },
+    {
+      "id": "semantic-10",
+      "category": "semantic",
+      "question": "When should a noisy notification be thrown out?",
+      "evidence": [
+        {
+          "document": "observability.md",
+          "quote": "An alert that has not led to any action in three consecutive occurrences"
+        }
+      ],
+      "expected_answer": "When it led to no action in three consecutive occurrences."
+    },
+    {
+      "id": "semantic-11",
+      "category": "semantic",
+      "question": "A user threw away a file by accident last week. Can they get it back?",
+      "evidence": [
+        {
+          "document": "data-retention.md",
+          "quote": "it stays recoverable for 7 days in the trash"
+        }
+      ],
+      "expected_answer": "Deleted objects stay recoverable for 7 days in the trash."
+    },
+    {
+      "id": "semantic-12",
+      "category": "semantic",
+      "question": "Is content uploaded by clients used for artificial intelligence?",
+      "evidence": [
+        {
+          "document": "data-retention.md",
+          "quote": "do not use the contents of customer objects to train machine learning"
+        }
+      ],
+      "expected_answer": "No, customer objects are not used to train machine learning models."
+    },
+    {
+      "id": "semantic-13",
+      "category": "semantic",
+      "question": "How much time off do new mothers and fathers get?",
+      "evidence": [
+        {
+          "document": "employee-handbook.md",
+          "quote": "Parents receive 20 weeks of fully paid leave"
+        }
+      ],
+      "expected_answer": "20 weeks of fully paid leave, regardless of gender."
+    },
+    {
+      "id": "semantic-14",
+      "category": "semantic",
+      "question": "Could I spend a month working from a beach abroad?",
+      "evidence": [
+        {
+          "document": "employee-handbook.md",
+          "quote": "Working from another country is possible for up to 30 days"
+        }
+      ],
+      "expected_answer": "Yes, up to 30 days per calendar year, announced four weeks ahead."
+    },
+    {
+      "id": "semantic-15",
+      "category": "semantic",
+      "question": "Can I log in to a production machine directly to look around?",
+      "evidence": [
+        {
+          "document": "networking.md",
+          "quote": "Direct SSH access to servers does not exist"
+        }
+      ],
+      "expected_answer": "No. The session broker opens a recorded shell after a second person approves."
+    },
+    {
+      "id": "semantic-16",
+      "category": "semantic",
+      "question": "My notebook was taken on the train. What now?",
+      "evidence": [
+        {
+          "document": "security-policy.pdf",
+          "quote": "Report a lost or stolen device immediately",
+          "page": 2
+        }
+      ],
+      "expected_answer": "Report it immediately by calling the security hotline; it is wiped remotely."
+    },
+    {
+      "id": "semantic-17",
+      "category": "semantic",
+      "question": "Are staff made to choose a new passphrase every few months?",
+      "evidence": [
+        {
+          "document": "security-policy.pdf",
+          "quote": "We do not force regular changes",
+          "page": 1
+        }
+      ],
+      "expected_answer": "No, only when there are signs that it has become known to others."
+    },
+    {
+      "id": "semantic-18",
+      "category": "semantic",
+      "question": "How do we make sure an attacker who takes over an admin account cannot destroy all our safety copies?",
+      "evidence": [
+        {
+          "document": "disaster-recovery.pdf",
+          "quote": "storage that cannot be changed or deleted for 12 months",
+          "page": 1
+        }
+      ],
+      "expected_answer": "One monthly copy cannot be changed or deleted for 12 months, even by administrators."
+    },
+    {
+      "id": "semantic-19",
+      "category": "semantic",
+      "question": "Is it better to wait until we are sure a location is really gone before switching?",
+      "evidence": [
+        {
+          "document": "disaster-recovery.pdf",
+          "quote": "Waiting for certainty is the most common mistake",
+          "page": 2
+        }
+      ],
+      "expected_answer": "No, waiting for certainty is the most common mistake."
+    },
+    {
+      "id": "semantic-20",
+      "category": "semantic",
+      "question": "Which box can I hang up in a quiet office?",
+      "evidence": [
+        {
+          "document": "edge-appliance-datasheet.pdf",
+          "quote": "The fanless case makes no noise and can be mounted on a wall",
+          "page": 1
+        }
+      ],
+      "expected_answer": "The NX-200: it is fanless and can be mounted on a wall."
+    },
+    {
+      "id": "semantic-21",
+      "category": "semantic",
+      "question": "Does hitting my budget cap take my public site down?",
+      "evidence": [
+        {
+          "document": "billing-and-quotas.md",
+          "quote": "At 100 percent new uploads are refused while downloads continue to work"
+        }
+      ],
+      "expected_answer": "No, new uploads are refused but downloads continue."
+    },
+    {
+      "id": "semantic-22",
+      "category": "semantic",
+      "question": "Why does storing lots of small files cost more than expected?",
+      "evidence": [
+        {
+          "document": "billing-and-quotas.md",
+          "quote": "Objects smaller than 128 KB are counted as 128 KB"
+        }
+      ],
+      "expected_answer": "Objects smaller than 128 KB are counted as 128 KB."
+    },
+    {
+      "id": "keyword-01",
+      "category": "keyword",
+      "question": "What does CND-1115 mean?",
+      "evidence": [
+        {
+          "document": "error-code-reference.md",
+          "quote": "CND-1115: The node is in read-only mode"
+        }
+      ],
+      "expected_answer": "The node is read-only because less than 5 percent of its disk is free."
+    },
+    {
+      "id": "keyword-02",
+      "category": "keyword",
+      "question": "GW-409",
+      "evidence": [
+        {
+          "document": "error-code-reference.md",
+          "quote": "GW-409: Two requests used the same idempotency key with different bodies"
+        }
+      ],
+      "expected_answer": "Two requests used the same idempotency key with different bodies."
+    },
+    {
+      "id": "keyword-03",
+      "category": "keyword",
+      "question": "IDN-508 account locked",
+      "evidence": [
+        {
+          "document": "error-code-reference.md",
+          "quote": "IDN-508: The second factor was rejected five times in a row"
+        }
+      ],
+      "expected_answer": "The second factor was rejected five times; the account is locked for 30 minutes."
+    },
+    {
+      "id": "keyword-04",
+      "category": "keyword",
+      "question": "BIL-309 invoice",
+      "evidence": [
+        {
+          "document": "error-code-reference.md",
+          "quote": "BIL-309: The invoice is locked"
+        }
+      ],
+      "expected_answer": "The invoice is locked because it was sent to the tax authority."
+    },
+    {
+      "id": "keyword-05",
+      "category": "keyword",
+      "question": "DPL-210",
+      "evidence": [
+        {
+          "document": "error-code-reference.md",
+          "quote": "DPL-210: The service has reached its limit of concurrent rollouts"
+        }
+      ],
+      "expected_answer": "The service has reached its limit of one concurrent rollout."
+    },
+    {
+      "id": "keyword-06",
+      "category": "keyword",
+      "question": "gateway_upstream_pool_wait_seconds threshold",
+      "evidence": [
+        {
+          "document": "gateway-operations.md",
+          "quote": "Check gateway_upstream_pool_wait_seconds; anything above 0.2"
+        }
+      ],
+      "expected_answer": "Anything above 0.2 means requests are queuing for a connection."
+    },
+    {
+      "id": "keyword-07",
+      "category": "keyword",
+      "question": "gwctl drain",
+      "evidence": [
+        {
+          "document": "gateway-operations.md",
+          "quote": "Before maintenance, run gwctl drain"
+        }
+      ],
+      "expected_answer": "It stops new connections and waits up to 120 seconds for existing ones."
+    },
+    {
+      "id": "keyword-08",
+      "category": "keyword",
+      "question": "block_cache_ratio maximum",
+      "evidence": [
+        {
+          "document": "storage-engine.md",
+          "quote": "Raising block_cache_ratio above 0.6"
+        }
+      ],
+      "expected_answer": "Values above 0.6 are not supported."
+    },
+    {
+      "id": "keyword-09",
+      "category": "keyword",
+      "question": "part number 910-0450-02",
+      "evidence": [
+        {
+          "document": "edge-appliance-datasheet.pdf",
+          "quote": "The part number is 910-0450-02",
+          "page": 1
+        }
+      ],
+      "expected_answer": "It is the NX-450."
+    },
+    {
+      "id": "keyword-10",
+      "category": "keyword",
+      "question": "NX-400 power consumption",
+      "evidence": [
+        {
+          "document": "edge-appliance-datasheet.pdf",
+          "quote": "Its power consumption is 350 watts in normal operation",
+          "page": 1
+        }
+      ],
+      "expected_answer": "350 watts in normal operation and 480 watts at most."
+    },
+    {
+      "id": "keyword-11",
+      "category": "keyword",
+      "question": "What is port 7400 used for?",
+      "evidence": [
+        {
+          "document": "networking.md",
+          "quote": "7400 | Replication between Cinder nodes"
+        }
+      ],
+      "expected_answer": "Replication between Cinder nodes."
+    },
+    {
+      "id": "keyword-12",
+      "category": "keyword",
+      "question": "netprobe",
+      "evidence": [
+        {
+          "document": "networking.md",
+          "quote": "Start with netprobe"
+        }
+      ],
+      "expected_answer": "It checks name resolution, policies, the TLS handshake and latency."
+    },
+    {
+      "id": "keyword-13",
+      "category": "keyword",
+      "question": "ReplicaLagHigh",
+      "evidence": [
+        {
+          "document": "observability.md",
+          "quote": "ReplicaLagHigh fires when a storage replica is more than 90 seconds"
+        }
+      ],
+      "expected_answer": "It fires when a storage replica is more than 90 seconds behind its leader."
+    },
+    {
+      "id": "keyword-14",
+      "category": "keyword",
+      "question": "put_file removed",
+      "evidence": [
+        {
+          "document": "python-sdk.md",
+          "quote": "Version 3 removed the method put_file"
+        }
+      ],
+      "expected_answer": "Version 3 removed put_file; use upload instead."
+    },
+    {
+      "id": "keyword-15",
+      "category": "keyword",
+      "question": "resume_upload",
+      "evidence": [
+        {
+          "document": "python-sdk.md",
+          "quote": "An interrupted upload can be continued with client.resume_upload"
+        }
+      ],
+      "expected_answer": "Interrupted uploads can be continued for up to 24 hours."
+    },
+    {
+      "id": "keyword-16",
+      "category": "keyword",
+      "question": "AES-256-GCM",
+      "evidence": [
+        {
+          "document": "security-policy.pdf",
+          "quote": "Customer data is encrypted at rest with AES-256-GCM",
+          "page": 1
+        }
+      ],
+      "expected_answer": "Customer data is encrypted at rest with AES-256-GCM."
+    },
+    {
+      "id": "mixed-01",
+      "category": "mixed",
+      "question": "How long are audit logs of administrators kept?",
+      "evidence": [
+        {
+          "document": "data-retention.md",
+          "quote": "Audit logs of administrative actions | 7 years"
+        }
+      ],
+      "expected_answer": "7 years."
+    },
+    {
+      "id": "mixed-02",
+      "category": "mixed",
+      "question": "How often are the master encryption keys rotated?",
+      "evidence": [
+        {
+          "document": "security-policy.pdf",
+          "quote": "Master keys are rotated every 90 days",
+          "page": 2
+        }
+      ],
+      "expected_answer": "Every 90 days."
+    },
+    {
+      "id": "mixed-03",
+      "category": "mixed",
+      "question": "How quickly does somebody have to react to a SEV2?",
+      "evidence": [
+        {
+          "document": "incident-response.md",
+          "quote": "SEV2 | A major feature is unavailable or very slow for many customers"
+        }
+      ],
+      "expected_answer": "Within 15 minutes."
+    },
+    {
+      "id": "mixed-04",
+      "category": "mixed",
+      "question": "What makes the canary stop a rollout?",
+      "evidence": [
+        {
+          "document": "deployment-guide.md",
+          "quote": "The rollout stops by itself if the canary's error rate"
+        }
+      ],
+      "expected_answer": "An error rate 0.5 points higher or a 99th percentile latency 20 percent worse."
+    },
+    {
+      "id": "mixed-05",
+      "category": "mixed",
+      "question": "How much does the Business plan cost per month?",
+      "evidence": [
+        {
+          "document": "billing-and-quotas.md",
+          "quote": "Business | 390 euros"
+        }
+      ],
+      "expected_answer": "390 euros."
+    },
+    {
+      "id": "mixed-06",
+      "category": "mixed",
+      "question": "Where does the Python client look for the API key?",
+      "evidence": [
+        {
+          "document": "python-sdk.md",
+          "quote": "The client looks for credentials in this order"
+        }
+      ],
+      "expected_answer": "Constructor, NIMBUS_API_KEY, ~/.nimbus/credentials, metadata service."
+    },
+    {
+      "id": "mixed-07",
+      "category": "mixed",
+      "question": "What does an amber status light on the appliance mean?",
+      "evidence": [
+        {
+          "document": "edge-appliance-datasheet.pdf",
+          "quote": "Amber means that the appliance has been without a connection",
+          "page": 2
+        }
+      ],
+      "expected_answer": "It has been without a connection for more than an hour."
+    },
+    {
+      "id": "mixed-08",
+      "category": "mixed",
+      "question": "What is the hotel limit per night on business trips?",
+      "evidence": [
+        {
+          "document": "employee-handbook.md",
+          "quote": "Hotels are reimbursed up to 160 euros per night"
+        }
+      ],
+      "expected_answer": "160 euros, or 220 euros in high-cost cities."
+    },
+    {
+      "id": "mixed-09",
+      "category": "mixed",
+      "question": "How much downtime does the availability target of the object API allow?",
+      "evidence": [
+        {
+          "document": "observability.md",
+          "quote": "The object API promises 99.95 percent availability"
+        }
+      ],
+      "expected_answer": "About 22 minutes per month at 99.95 percent."
+    },
+    {
+      "id": "mixed-10",
+      "category": "mixed",
+      "question": "How fast must critical vulnerabilities be fixed?",
+      "evidence": [
+        {
+          "document": "security-policy.pdf",
+          "quote": "Critical vulnerabilities are fixed within 48 hours",
+          "page": 2
+        }
+      ],
+      "expected_answer": "Within 48 hours."
+    },
+    {
+      "id": "mixed-11",
+      "category": "mixed",
+      "question": "When is the disaster failover rehearsed?",
+      "evidence": [
+        {
+          "document": "disaster-recovery.pdf",
+          "quote": "The complete failover is rehearsed twice a year",
+          "page": 2
+        }
+      ],
+      "expected_answer": "Twice a year, in April and October."
+    },
+    {
+      "id": "mixed-12",
+      "category": "mixed",
+      "question": "Which TLS versions do public endpoints accept?",
+      "evidence": [
+        {
+          "document": "networking.md",
+          "quote": "Public endpoints accept TLS 1.2 and TLS 1.3 only"
+        }
+      ],
+      "expected_answer": "TLS 1.2 and TLS 1.3."
+    },
+    {
+      "id": "multi-01",
+      "category": "multi",
+      "question": "A deployment fails because of the image signature. Which code is shown and what is the usual reason?",
+      "evidence": [
+        {
+          "document": "deployment-guide.md",
+          "quote": "Unsigned images are rejected by the cluster with the admission error DPL-203"
+        },
+        {
+          "document": "error-code-reference.md",
+          "quote": "DPL-203: The image signature is missing or invalid"
+        }
+      ],
+      "expected_answer": "DPL-203; somebody pushed an image by hand instead of using the pipeline."
+    },
+    {
+      "id": "multi-02",
+      "category": "multi",
+      "question": "What happens when a storage block fails its checksum, and when should the drive be replaced?",
+      "evidence": [
+        {
+          "document": "storage-engine.md",
+          "quote": "A block that fails verification is reported as CND-1107"
+        },
+        {
+          "document": "error-code-reference.md",
+          "quote": "CND-1107: A block failed its checksum"
+        }
+      ],
+      "expected_answer": "CND-1107 is reported and repaired from a replica; replace after two errors in a day."
+    },
+    {
+      "id": "multi-03",
+      "category": "multi",
+      "question": "How should a client behave when it is rate limited, and what does the Python SDK do by itself?",
+      "evidence": [
+        {
+          "document": "gateway-operations.md",
+          "quote": "Rejected responses carry a Retry-After header in whole seconds"
+        },
+        {
+          "document": "python-sdk.md",
+          "quote": "The client repeats failed calls up to four times with exponential backoff"
+        }
+      ],
+      "expected_answer": "Wait for Retry-After plus jitter; the SDK retries up to four times with backoff."
+    },
+    {
+      "id": "multi-04",
+      "category": "multi",
+      "question": "What happens to an account when payments keep failing?",
+      "evidence": [
+        {
+          "document": "billing-and-quotas.md",
+          "quote": "When the grace period ends without payment, the account becomes read-only"
+        },
+        {
+          "document": "error-code-reference.md",
+          "quote": "BIL-301: The payment method was declined"
+        }
+      ],
+      "expected_answer": "14 days of grace, then read-only, then closed 60 days later."
+    },
+    {
+      "id": "multi-05",
+      "category": "multi",
+      "question": "How do we move traffic to another region and how long may the object API be down?",
+      "evidence": [
+        {
+          "document": "disaster-recovery.pdf",
+          "quote": "promote the replica in the partner region with the command",
+          "page": 2
+        },
+        {
+          "document": "disaster-recovery.pdf",
+          "quote": "Object API 1 hour 5 minutes",
+          "page": 1
+        }
+      ],
+      "expected_answer": "Revoke the lease, promote the replica, change anycast; at most 1 hour of downtime."
+    },
+    {
+      "id": "multi-06",
+      "category": "multi",
+      "question": "What deletes an object for good, and can a court order stop it?",
+      "evidence": [
+        {
+          "document": "data-retention.md",
+          "quote": "it disappears from the last backup 35 days later"
+        },
+        {
+          "document": "data-retention.md",
+          "quote": "A hold overrides every deletion schedule in this document"
+        }
+      ],
+      "expected_answer": "Trash for 7 days, backups for 35 more; a legal hold overrides every schedule."
+    }
+  ]
+}
