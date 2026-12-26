@@ -2,7 +2,10 @@
 
 import json
 import logging
+import subprocess
+import sys
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -10,7 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core.logging import redact
-from tests.conftest import FakeLLM, example, upload, use_llm
+from tests.conftest import FakeLLM, example, upload, use_llm, wait_for
 
 QUESTION = "When does the gateway return GW-504?"
 
@@ -87,6 +90,9 @@ def test_streamed_answer(library: TestClient, llm: FakeLLM, provider: str) -> No
         assert response.headers["content-type"].startswith("text/event-stream")
         events = parse_events(response.read().decode())
 
+    stages = [e["stage"] for e in events if e["type"] == "stage"]
+    assert stages == ["dense", "bm25", "fused", "reranked"]
+    events = events[len(stages) :]  # all of them come before the sources
     assert [events[0]["type"], events[-1]["type"]] == ["sources", "done"]
     tokens = [e["text"] for e in events if e["type"] == "token"]
     assert len(tokens) > 3
@@ -103,7 +109,8 @@ def test_get_stream_endpoint(library: TestClient, llm: FakeLLM) -> None:
     llm.reply = lambda messages: "Fine [Source 1]."
     params = {"question": QUESTION, "strategy": "bm25"}
     events = parse_events(library.get("/api/chat/stream", params=params).text)
-    assert events[0]["strategy"] == "bm25"
+    assert [e["stage"] for e in events if e["type"] == "stage"] == ["bm25"]
+    assert next(e for e in events if e["type"] == "sources")["strategy"] == "bm25"
     assert events[-1]["answer"].startswith("Fine [Source 1")
 
 
@@ -163,7 +170,7 @@ def test_llm_failures(library: TestClient, llm: FakeLLM) -> None:
     assert "ollama serve" in response.json()["error"]["message"]
     body = {"question": QUESTION, "stream": True}
     events = parse_events(library.post("/api/chat", json=body).text)
-    assert [e["type"] for e in events] == ["sources", "error"]
+    assert [e["type"] for e in events if e["type"] != "stage"] == ["sources", "error"]
 
 
 # ---------------------------------------------------------------- settings
@@ -236,6 +243,60 @@ def test_llm_check(client: TestClient, llm: FakeLLM) -> None:
     assert (status["configured"], status["models"]) == (False, ["test-model:latest"])
 
 
+def test_a_language_model_server_can_be_tried_before_saving(
+    client: TestClient, llm: FakeLLM
+) -> None:
+    llm.models = ["b:1b", "a:3b"]
+    body = {"provider": "ollama", "base_url": "http://llm.test"}
+    found = client.post("/api/settings/llm/check", json=body).json()
+    assert (found["reachable"], found["models"]) == (True, ["a:3b", "b:1b"])
+    assert client.get("/api/settings").json()["llm"]["provider"] == "none"
+
+
+def test_a_saved_key_is_not_sent_to_a_server_that_is_only_tried(
+    client: TestClient, llm: FakeLLM
+) -> None:
+    use_llm(client, "openai")
+    client.put("/api/settings", json={"llm_api_key": "sk-saved-secret"})
+    other = {"provider": "openai", "base_url": "http://elsewhere.test/v1"}
+    client.post("/api/settings/llm/check", json=other)
+    assert "authorization" not in llm.requests[-1].headers
+    client.post("/api/settings/llm/check")
+    assert llm.requests[-1].headers["authorization"] == "Bearer sk-saved-secret"
+
+
+def test_search_models_tell_whether_they_are_on_this_computer(client: TestClient) -> None:
+    models = {m["role"]: m for m in client.get("/api/models").json()}
+    assert models["embedding"]["name"] == "BAAI/bge-small-en-v1.5"
+    assert models["embedding"]["cached"] and models["reranker"]["cached"]
+    client.put("/api/settings", json={"reranker": {"model": "nobody/not-there"}})
+    models = {m["role"]: m for m in client.get("/api/models").json()}
+    assert models["reranker"] == {
+        "role": "reranker",
+        "name": "nobody/not-there",
+        "cached": False,
+        "loaded": False,
+    }
+
+
+def test_changed_chunking_is_remembered_until_the_library_is_rebuilt(library: TestClient) -> None:
+    def state() -> tuple[bool, list[str], int]:
+        body = library.get("/api/settings").json()
+        return body["index_stale"], body["stale_reasons"], body["stale_documents"]
+
+    assert state() == (False, [], 0)
+    chunking = {"chunk_size": 120, "chunk_overlap": 20}
+    library.put("/api/settings", json={"chunking": chunking})
+    assert state() == (True, ["chunking"], 2)
+    first = library.get("/api/documents").json()[0]["id"]
+    library.post(f"/api/documents/{first}/reindex")
+    wait_for(lambda: library.get(f"/api/documents/{first}").json()["status"] == "ready")
+    assert state() == (True, ["chunking"], 1)
+    library.post("/api/index/rebuild")
+    wait_for(lambda: all(d["status"] == "ready" for d in library.get("/api/documents").json()))
+    assert state() == (False, [], 0)
+
+
 def test_changing_the_embedding_model_marks_the_index_stale(library: TestClient) -> None:
     change = {"embedding": {"model": "some/other-model"}}
     settings = library.put("/api/settings", json=change).json()
@@ -246,6 +307,12 @@ def test_changing_the_embedding_model_marks_the_index_stale(library: TestClient)
 
 
 # ------------------------------------------------------------------ system
+
+
+def test_the_server_starts_without_loading_pytorch() -> None:
+    """Loading it takes about half of the start-up time, so it happens in the background."""
+    code = "import sys, app.main; sys.exit('torch' in sys.modules)"
+    subprocess.run([sys.executable, "-c", code], check=True, cwd=Path(__file__).parents[1])
 
 
 def test_health_and_stats(library: TestClient) -> None:

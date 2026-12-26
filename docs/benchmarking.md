@@ -7,7 +7,7 @@ make benchmark                      # the number of passes from the settings, 3 
 make benchmark ARGS="--repeats 10"  # steadier latencies
 ```
 
-The same benchmark can be started on the Benchmarks page. Both write to the same history.
+The same benchmark can be started in the Lab. Both write to the same history.
 
 ## Protocol
 
@@ -71,4 +71,5 @@ backend/.venv/bin/python scripts/build_example_dataset.py
   recall and larger differences on a large library.
 - The mix of question types decides the averages. A set with more exact terms favours BM25, one with
   more paraphrases favours dense search. Look at the results by question type.
-- It covers English prose and one pair of models.
+- It covers English prose and one pair of models. [Experiments](experiments.md) has results on public sets in English,
+  French and Arabic, but without the comparison of all four strategies.

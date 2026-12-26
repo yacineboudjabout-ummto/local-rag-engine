@@ -1,0 +1,35 @@
+@font-face { font-family: Atkinson; src: url(atkinson.woff2); font-weight: 200 800; }
+@font-face { font-family: "Atkinson Mono"; src: url(atkinson-mono.woff2); font-weight: 200 800; }
+@font-face { font-family: Literata; src: url(literata.woff2); font-weight: 200 900; }
+@font-face { font-family: "Naskh"; src: url(noto-naskh-arabic.woff2); font-weight: 400 700; unicode-range: U+0600-06FF, U+200C-200E; }
+@font-face { font-family: "Sans Arabic"; src: url(noto-sans-arabic.woff2); font-weight: 100 900; unicode-range: U+0600-06FF, U+200C-200E; }
+
+/* The four strategy colours of 1.0, unchanged: checked for colour blindness, always named. */
+:root { --dense: #257de0; --bm25: #f47230; --hybrid: #00b894; --rerank: #f2a600; color-scheme: light; }
+:root[data-theme="dark"] { --dense: #338ced; --bm25: #e76624; --hybrid: #00a888; --rerank: #d28e05; color-scheme: dark; }
+
+*, ::before, ::after { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 400 15px/1.5 Atkinson, "Sans Arabic", system-ui, sans-serif; }
+h1, h2, h3, p, ol, ul, dl, dd, figure { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; text-align: start; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+code { font-family: "Atkinson Mono", monospace; font-size: .92em; }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+svg .col { font: 600 13px Atkinson; fill: var(--ink); }
+svg .label { font: 400 13px Atkinson; fill: var(--ink); }
+svg .tick { font: 400 11.5px Atkinson; fill: var(--soft); }
+svg .ghost { fill: var(--line); }
+svg .trace { fill: none; stroke-width: 1.6; cursor: pointer; outline: none; }
+svg .trace .label { stroke: none; }
+svg .trace .dot { stroke: var(--figure, var(--ground)); stroke-width: 2; }
+svg .trace.on { stroke-width: 3; }
+svg .trace.on .label { font-weight: 700; }
+svg .trace.off path, svg .trace.off .dot { opacity: .3; }
+svg .trace.off .label { fill: var(--soft); }
+svg .trace:focus-visible .dot { stroke: var(--ink); }
+input[type="range"] { width: 100%; accent-color: var(--ink); margin: 0; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c); margin-inline-end: 7px; }
+.note { font-size: 13px; color: var(--soft); }

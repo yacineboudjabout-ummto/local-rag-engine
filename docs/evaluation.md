@@ -34,7 +34,11 @@ the current chunks:
 
 ### Your own dataset
 
-Put a JSON file of the same form into `data/evaluation/`, with its documents next to it, and pass
+Under Lab, "Test questions" makes one from your library: choose a document, mark the sentence that contains the answer
+and write the question. The quote is checked when it is saved. The result is an ordinary file in `data/evaluation/`
+with a copy of the documents beside it, so later changes to the library do not affect it.
+
+You can also write it by hand. Put a JSON file of the same form into `data/evaluation/`, with its documents next to it, and pass
 its name: `make evaluate ARGS="--dataset my_dataset"`.
 
 ## Retrieval metrics
@@ -111,8 +115,12 @@ The default of −10.5 was chosen by comparing the 56 questions of the dataset w
 | −8 | 8 of 56 | 20 of 20 |
 
 The value belongs to `ms-marco-MiniLM-L6-v2` and was chosen on this small set, so check it on your own
-documents. It has no effect on rerankers that score from 0 to 1 or on strategies without reranking. It
+documents. It is used only for that reranker and only for questions in English: the model gives every French or
+Arabic question a low score, which says nothing about the documents. Other rerankers have no limit until you enter
+one. It has no effect on strategies without reranking. It
 does not influence the retrieval metrics or the benchmark.
+
+This was checked with version 1.0 and a real model. Version 2.0 did not change the English prompt.
 
 ## Latency
 

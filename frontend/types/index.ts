@@ -22,9 +22,10 @@ export type DatasetInfo = Schemas["DatasetInfo"];
 export type LlmCheck = Schemas["LLMCheckResponse"];
 
 type Filled<T> = { [K in keyof T]-?: T[K] extends object | undefined ? Required<NonNullable<T[K]>> : T[K] };
-export type Settings = Filled<Schemas["SettingsResponse"]>;
+export type Settings = Omit<Filled<Schemas["SettingsResponse"]>, "stale_reasons" | "reset_sections"> &
+  Pick<Schemas["SettingsResponse"], "stale_reasons" | "reset_sections">;
 export type SettingsSection = "embedding" | "reranker" | "chunking" | "retrieval" | "llm" | "evaluation";
-export type SettingsUpdate = Partial<Pick<Settings, SettingsSection>> & { llm_api_key?: string };
+export type SettingsUpdate = Partial<Pick<Settings, SettingsSection | "privacy">> & { llm_api_key?: string };
 
 export interface Source {
   number: number;
@@ -32,7 +33,35 @@ export interface Source {
   hit: SearchHit;
 }
 
+export type Scope = Schemas["Scope"];
+export type Positions = NonNullable<SearchHit["positions"]>;
+export type TextRange = Schemas["TextRange"];
+export type Passage = Schemas["Passage"];
+export type RankingsResponse = Schemas["RankingsResponse"];
+export type LocateResponse = Schemas["LocateResponse"];
+export type RunComparison = Schemas["RunComparison"];
+export type DatasetDetail = Schemas["DatasetDetail"];
+export type QuestionInput = Schemas["QuestionIn"];
+export type ChunkPreview = Schemas["ChunkPreview"];
+export type OrganizeInput = Schemas["OrganizeRequest"];
+export type SearchModel = Schemas["SearchModel"];
+export type Collection = Schemas["CollectionOut"];
+export type Suggestion = Schemas["Suggestion"];
+export type ConversationSummary = Schemas["ConversationSummary"];
+export type Conversation = Schemas["ConversationOut"];
+export type StoredExchange = Schemas["ExchangeOut"];
+
+export interface StageEvent {
+  type: "stage";
+  stage: "dense" | "bm25" | "fused" | "reranked";
+  ranking: { key: number; score: number }[];
+  elapsed_ms: number;
+}
+export type SearchEvent = StageEvent | { type: "result"; response: SearchResponse };
+
 export type ChatEvent =
+  | { type: "query"; original: string; query: string; duration_ms: number }
+  | StageEvent
   | { type: "sources"; strategy: Strategy; sources: Source[]; timings_ms: Record<string, number>; retrieval_ms: number }
   | { type: "token"; text: string }
   | {
@@ -162,6 +191,7 @@ export type EvaluationRun = BaseRun & { summary: EvaluationSummary | null };
 export type BenchmarkDetail = BenchmarkRun & { result: BenchmarkResult | null };
 export type EvaluationDetail = EvaluationRun & { result: EvaluationResult | null };
 
+export type Health = Schemas["HealthResponse"];
 export type Stats = Omit<Schemas["StatsResponse"], "latest_evaluation" | "latest_benchmark" | "queries"> & {
   queries: { total: number; searches: number; chats: number; last_24h: number };
   latest_evaluation: EvaluationRun | null;

@@ -239,6 +239,14 @@ def test_benchmark(client: TestClient, config: AppConfig) -> None:
     assert summary_csv(result).startswith("metric,dense,bm25,hybrid,hybrid_rerank\n")
 
 
+def test_a_broken_dataset_does_not_hide_the_others(client: TestClient, config: AppConfig) -> None:
+    (config.evaluation_dir / "typo.json").write_text("{broken")
+    listed = {d["key"]: d for d in client.get("/api/evaluation/datasets").json()}
+    assert listed["nimbus_handbook"]["problem"] is None
+    assert listed["nimbus_handbook"]["questions"] == 56
+    assert "invalid" in listed["typo"]["problem"]
+
+
 def test_one_run_at_a_time_and_unknown_datasets(client: TestClient, config: AppConfig) -> None:
     write_small_dataset(config)
     assert client.post("/api/benchmark/run", json={"dataset": "nope"}).status_code == 404

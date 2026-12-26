@@ -1,320 +1,229 @@
 # Local RAG Engine
 
-**Hybrid search, cited answers and honest retrieval benchmarks for your own documents, running
-entirely on your own machine.**
+Ask questions about your own documents and see on the original page where each answer comes from. Everything runs on
+your computer.
 
-![Retrieval playground: how each passage moved from its dense and BM25 rank through fusion to the reranked result](docs/screenshots/playground.jpg)
+![A question is typed, passages are found and merged, and an answer appears. Each sentence is connected to the marked passage on the original PDF page. A click on the second citation opens another page.](docs/media/ask.gif)
+
+*Recorded at real speed on a laptop without a graphics card. The search is real. The answer comes from a simulated
+language model that copies sentences, because none was installed on the recording computer.*
 
 ## The problem
 
-Most RAG projects embed documents, take the nearest vectors and hope for the best. That fails in ways
-that are hard to notice:
+Tools that answer questions from documents usually ask you to trust them, and they fail in ways that are hard to
+notice:
 
-- **Vector search is vague about exact terms.** Searching for `GW-409` finds passages about error
-  codes in general, not necessarily the one about `GW-409`.
-- **Keyword search is blind to meaning.** "How much time off do new mothers get?" shares no word with
-  "Parents receive 20 weeks of paid leave".
+- **Search by meaning is vague about exact terms**, such as one error code among many similar ones.
+- **Search by words is blind to meaning.** "How much time off do new mothers get?" shares no word with "Parents
+  receive 20 weeks of paid leave".
 - **Language models invent sources.** A citation looks convincing even when it points to nothing.
-- **Nobody measures.** Without a labelled dataset, "hybrid search is better" is just an opinion.
+- **Nobody measures.** Without labelled questions, "hybrid search is better" is an opinion.
 
-This project combines both kinds of search, shows how every result got its rank, checks citations in
-code, and includes a benchmark that tells you when a difference is too small to mean anything.
+This project combines both kinds of search, shows how every passage got its rank, checks citations in code, and measures
+what it claims.
 
 ## Features
 
-- **Four retrieval strategies** to choose from and compare: dense (FAISS), BM25, hybrid with
-  Reciprocal Rank Fusion, and hybrid with cross-encoder reranking
-- **Playground** that draws the path of each passage through the pipeline, with scores and time per stage
-- **Chat** with streamed answers. Citations open the original passage, and invented ones are removed
-  before they reach the screen. Questions the documents cannot answer are declined
-- **Evaluation**: Recall, Precision, Hit rate, MRR, NDCG, context precision and recall, latency
-  per stage, and faithfulness with a check of the judging model
-- **Benchmark** with confidence intervals, results by question type, recorded hardware and CSV/JSON export
-- **PDF and Markdown ingestion** in the background with progress, exact page numbers, duplicate
-  detection and removal of running headers
-- **Local first**: runs on a CPU, uses CUDA if present, needs no account and no paid API. Search and
-  benchmarks work without any language model
+### Every sentence leads to its page
 
-## How retrieval works
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/ask-dark.png">
+  <img src="docs/media/ask-light.png" alt="An answer with two citations. The cited sentence is underlined and a line leads to the marked passage on the PDF page beside it.">
+</picture>
 
-```mermaid
-flowchart TD
-    Q["Question"] --> P["Prepare query"]
-    P --> D["Dense retrieval<br/>embedding and FAISS"]
-    P --> B["BM25 retrieval<br/>exact words and codes"]
-    D --> F["Reciprocal Rank Fusion"]
-    B --> F
-    F --> C["Best candidates"]
-    C --> R["Cross-encoder reranking"]
-    R --> K["Final passages"]
-    K --> X["Prompt with numbered sources"]
-    X --> L["Language model"]
-    L --> V["Citation check"]
-    V --> A["Streamed answer"]
-```
+- The original page opens beside the answer with the passage marked. If a passage cannot be located exactly, there
+  is no mark instead of a wrong one.
+- A citation to a source that was not found is removed before it reaches the screen.
+- Questions that the documents do not answer are declined.
+- Follow-up questions are completed before the search, and you see the completed question.
+- Conversations are kept only if you want that, and "delete everything" overwrites them.
+- Without a language model you get the passages themselves.
 
-**Why combine them?** The two retrievers fail on different questions, so together they miss less.
-Their scores cannot be added, because cosine similarities and BM25 scores have different scales. RRF
-uses only the ranks: `score(d) = Σ weight / (k + rank(d))`.
+### A lab that explains the ranking
 
-**Why rerank?** An embedding compresses a passage into one vector before the question is known. A
-cross-encoder reads question and passage together and can judge whether one answers the other. That is
-too slow for a whole library but affordable for the 20 best candidates.
+![In the Lab, lines connect the rank of each passage in four strategies. The weight of the keyword search is raised, the lines move, and the correct passage drops out of the results.](docs/media/lab.gif)
 
-The [architecture document](docs/architecture.md) explains the components and the reasons behind
-the design decisions.
+- See why a passage is in the result, or at which stage it was lost.
+- Change weights and limits and watch the ranking follow.
+- Turn a sentence of your own documents into a test question, then evaluate a strategy or compare all four, with
+  confidence intervals.
 
-## Benchmark results
+### A library you can look into
 
-Measured with `make benchmark` on 56 questions about 14 documents (83 chunks), in 3 passes, on an AMD
-Ryzen 5 5625U laptop processor without a GPU. The [complete results](docs/benchmark_results/) are in the
-repository.
+![A document is opened and its chunks are shaded on the PDF page. The slider for the chunk size is moved, and a preview shows the new boundaries.](docs/media/library.gif)
 
-| Metric | Dense | BM25 | Hybrid | Hybrid + reranking |
-|---|---|---|---|---|
-| Recall@1 | 0.670 | 0.562 | 0.607 | **0.759** |
-| Recall@3 | **0.866** | 0.634 | 0.821 | **0.866** |
-| Recall@5 | **0.929** | 0.714 | 0.848 | 0.902 |
-| Recall@10 | **0.973** | 0.741 | 0.920 | 0.946 |
-| MRR@10 | 0.802 | 0.636 | 0.749 | **0.848** |
-| NDCG@10 | 0.840 | 0.660 | 0.789 | **0.869** |
-| Average retrieval latency | 13.8 ms | **0.1 ms** | 13.8 ms | 262.1 ms |
-| Average total latency | 15.0 ms | **0.8 ms** | 14.9 ms | 263.4 ms |
+- PDF, Word, Markdown, HTML, text and CSV.
+- Each document shows how it was split, on the page itself, and previews other sizes before anything changes.
+- Collections and tags limit a question to some of the documents.
 
-Total latency adds query preprocessing and loading the passages. No answers are generated.
+### English, French and Arabic
 
-![Ranking quality by strategy](docs/benchmark_results/quality.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/arabic-dark.png">
+  <img src="docs/media/arabic-light.png" alt="The library in Arabic, laid out from right to left.">
+</picture>
 
-The averages hide the interesting part. This is MRR@10 by type of question:
+- The interface is available in all three languages, in a light and a dark theme.
+- Two optional models search many languages by meaning. A question in Arabic then finds a passage in English.
+- `Ctrl K` opens everything by keyboard.
 
-| Question type | Dense | BM25 | Hybrid | Hybrid + reranking |
-|---|---|---|---|---|
-| Exact term (16) | 0.927 | **1.000** | 0.969 | **1.000** |
-| Mixed (12) | 0.854 | **1.000** | 0.875 | **1.000** |
-| Two passages (6) | 0.857 | 0.658 | 0.806 | **0.917** |
-| Reworded (22) | **0.669** | 0.166 | 0.504 | 0.635 |
+## Quick start
 
-What this does and does not show:
-
-- **Hybrid with reranking puts the right passage first most often** and is best or tied in three of
-  four question types. It is the default.
-- **Fusion alone did not beat dense search here.** BM25 finds nothing useful for reworded questions, and
-  RRF gives its ranking the same weight anyway. The reranker is what repairs this.
-- **Dense search has the best Recall@5 and Recall@10.** If a model reads ten passages anyway, reranking
-  may not be worth its cost.
-- **Reranking takes about 95% of the time.**
-- **The advantage over dense search is not statistically certain.** The difference in MRR is +0.045 with
-  a 95% interval from −0.036 to +0.128. The dataset is small and was written for this project, so
-  [read its limits](docs/benchmarking.md#limits-of-this-benchmark) and measure on your own documents.
-
-### Answers from a real model
-
-Chat was tested with `llama3.2:1b` in Ollama on the same laptop. It answered in about 3 seconds on average
-and got 12 of 14 factual questions right. Both misses were "not enough information" instead of a wrong
-answer. On rephrased or trickier questions it makes real mistakes, so treat it as a minimum and not as a
-recommendation.
-
-**No faithfulness score is reported, because this model cannot judge.** Every evaluation gives the judge
-control statements whose truth is known. `llama3.2:1b` got 39% of them right, which is no better than
-guessing. An earlier version without this check reported a faithfulness of 0.96 for the same model, a
-number that meant nothing. Choose a larger judge model in Settings to get a score.
-
-### Reproduce the results
+You need Linux, Python 3.11 or newer, Node.js 20.19 or newer, about 3 GB of disk space and 4 GB of free memory.
 
 ```bash
 make install
 ```
 
 ```bash
-make benchmark
+make start
 ```
 
-This prints the first table and writes JSON, CSV and charts to `data/benchmarks/`. Quality values should
-match to about three decimals. Latencies depend on your hardware.
+Open <http://localhost:3000> and follow the three steps on the first page. You can add the example documents there.
 
-## Screenshots
+`make install` also downloads the two search models (about 220 MB). After that everything works offline. The first
+`make start` builds the interface. On Ubuntu, the missing packages are installed with
+`sudo apt install python3-venv make nodejs npm`; if `node --version` is too old, take a current one from
+[nodejs.org](https://nodejs.org/en/download).
 
-| Benchmarks | Documents |
-|---|---|
-| ![Benchmark page](docs/screenshots/benchmarks.jpg) | ![Document reader with chunks and page numbers](docs/screenshots/documents.jpg) |
-
-| Chat | Overview |
-|---|---|
-| ![Answer with a citation to a PDF page](docs/screenshots/chat.jpg) | ![Overview](docs/screenshots/overview.jpg) |
-
-## Installation on Ubuntu
-
-You need Python 3.11 or newer, Node.js 20.19 or newer, about 3 GB of disk space and 4 GB of free memory.
-
-```bash
-sudo apt update && sudo apt install -y python3 python3-venv python3-pip make curl nodejs npm
-```
-
-If `node --version` prints less than 20.19, which is the case on Ubuntu 24.04 and older, install a current
-version from [nodejs.org](https://nodejs.org/en/download).
-
-```bash
-make install
-```
-
-This creates `backend/.venv`, installs all dependencies, copies `.env.example` to `.env`, creates the
-database and downloads the two search models (about 220 MB). PyTorch is installed without CUDA unless an
-NVIDIA driver is found.
-
-```bash
-make dev
-```
-
-Open <http://localhost:3000>. To try it with the example documents, run this in a second terminal:
-
-```bash
-make examples
-```
-
-### Optional: a language model for chat
-
-With [Ollama](https://ollama.com/download/linux):
-
-```bash
-curl -fsSL https://ollama.com/install.sh | sh
-```
+**For written answers**, install [Ollama](https://ollama.com/download) and a model, then choose it in Settings:
 
 ```bash
 ollama pull llama3.2:3b
 ```
 
-Then choose Ollama under Settings, enter `llama3.2:3b` and press "Save and test connection". Larger models
-give better answers if you have the memory; `llama3.2:1b` works but makes more mistakes. Any server
-with an OpenAI-compatible API works too, for example llama.cpp, vLLM or LM Studio. In that case,
-questions and passages are sent to the address you enter.
-
-## Configuration
-
-Most things can be changed on the Settings page and are stored in `data/rag.db`. `.env` provides the
-starting values and what is needed before the application runs:
-
-| Variable | Default | Meaning |
-|---|---|---|
-| `RAG_DEVICE` | `auto` | `auto`, `cpu` or `cuda` |
-| `RAG_CPU_THREADS` | `0` | `0` uses one thread per physical core |
-| `RAG_DATA_DIR` | `./data` | Documents, indexes, database, results |
-| `RAG_MAX_UPLOAD_MB` | `50` | Limit per file |
-| `RAG_MODELS_OFFLINE` | `false` | `true` forbids downloading models |
-| `RAG_LLM_PROVIDER` | `none` | `none`, `ollama` or `openai` |
-| `RAG_LLM_API_KEY` | | Only for servers that need one |
-
-[.env.example](.env.example) lists all of them.
-
-After changing the embedding model or the chunk size, press "Rebuild library" in Settings. Search keeps
-using the old index until the new one is complete.
-
-## Usage
+Any server with an OpenAI-compatible API works too. Questions and passages are then sent to the address you enter.
 
 | Command | Effect |
 |---|---|
-| `make dev` | Start backend and frontend |
-| `make backend`, `make frontend` | Start only one of them |
-| `make examples` | Add the example documents to the running application |
-| `make benchmark` | Compare all strategies |
-| `make evaluate ARGS="--strategy dense"` | Evaluate one strategy |
-| `make test`, `make lint` | Run all tests, check style and types |
-| `make clean` | Delete caches and build output, not your documents |
-| `make reset-data` | Delete the library and all results, after asking |
+| `make start` | Start the application |
+| `make backup FILE=library.zip` | Save documents, conversations and settings to one file |
+| `make restore FILE=library.zip` | Bring them back; the current library is moved aside, not deleted |
+| `make benchmark` | Compare the four strategies |
+| `make dev`, `make test`, `make e2e`, `make lint` | For development |
+| `make help` | List all commands |
 
-### API
+There is also a setup for [Docker](docs/docker.md) and a server that lets
+[other programs search your library](docs/mcp.md) through the Model Context Protocol. Settings that are needed before the
+start are in [.env.example](.env.example). The API is documented at <http://127.0.0.1:8000/docs> while the backend runs.
 
-Interactive documentation is at <http://127.0.0.1:8000/docs> while the backend runs.
+## How it works
 
-```bash
-curl -s http://127.0.0.1:8000/api/retrieval/search -H 'Content-Type: application/json' -d '{"query": "What does GW-504 mean?", "strategy": "hybrid_rerank", "params": {"final_top_k": 3}}'
+```mermaid
+flowchart LR
+    Q["Question"] --> D["Search by meaning<br/>FAISS"]
+    Q --> B["Search by words<br/>BM25"]
+    D --> F["Merge both<br/>rankings"]
+    B --> F
+    F --> R["A second model<br/>reads the best 20"]
+    R --> L["Language model<br/>writes the answer"]
+    L --> V["Citation check"]
+    V --> A["Answer with marks on<br/>the original page"]
 ```
 
-```bash
-curl -N http://127.0.0.1:8000/api/chat -H 'Content-Type: application/json' -d '{"question": "How often are master keys rotated?", "stream": true}'
-```
+Take the question "How much time off do new mothers get?"
 
-| Endpoint | Purpose |
+1. **Two searches run.** The search by meaning puts the passage about parental leave first. The search by words does not
+   find it, because no word matches.
+2. **The rankings are merged** by position, since the scores of the two searches cannot be compared. The right passage
+   falls to rank 11.
+3. **A second model reads the question together with each of the best 20 passages.** It is slower but more precise, and it
+   puts the right passage back in first place.
+4. **The language model gets the best passages** with numbers and is told to cite them.
+5. **Code checks every citation** while the text arrives. One that points to nothing is removed.
+6. **The passage is found on the page.** Each chunk remembers which characters of the original it came from.
+
+You can follow this question in the Lab; it is the one in the recording above. [Architecture](docs/architecture.md)
+describes the parts in detail.
+
+## Results
+
+Measured with `make benchmark`: 56 questions about 14 documents, 3 passes, on a Ryzen 5 5625U laptop processor.
+
+| | By meaning | By words | Merged | Merged and reread |
+|---|---|---|---|---|
+| Right passage first (Recall@1) | 0.670 | 0.562 | 0.607 | **0.759** |
+| Right passage in the first 5 (Recall@5) | **0.929** | 0.714 | 0.848 | 0.902 |
+| MRR@10 | 0.802 | 0.636 | 0.749 | **0.848** |
+| Average search time | 21 ms | **0.1 ms** | 22 ms | 316 ms |
+
+- **Rereading puts the right passage first most often**, so it is the default. It also takes over 90% of the time.
+- **Merging alone was worse than the search by meaning here.** The second model repairs that.
+- **The lead over the search by meaning is not certain.** The difference in MRR is +0.045 with a 95% interval from −0.036
+  to +0.128. 56 questions, written for this project, cannot decide it.
+
+For documents in other languages the choice of the models matters far more. MRR@10 of the merged search on
+public question sets:
+
+| Questions about documents | English models (default) | Models for several languages |
+|---|---|---|
+| Arabic about Arabic | 0.347 | **0.946** |
+| Arabic about English | 0.065 | **0.786** |
+| French about French | 0.670 | **0.790** |
+| English about English | 0.679 | 0.673 |
+
+The library tells you when it contains documents that the current models do not suit.
+
+With 1,000 documents (5,183 chunks) the server answers 2 s after it was started, the library opens in 0.2 s and a search
+takes about 1 s, because these passages are longer than those above.
+
+[All results](docs/benchmark_results/), [how they are measured](docs/benchmarking.md) and
+[how evaluation works](docs/evaluation.md).
+
+## Decisions
+
+| Decision | Reason |
 |---|---|
-| `POST /api/documents/upload` | Upload files, indexed in the background |
-| `GET /api/documents`, `GET` or `DELETE /api/documents/{id}` | List with progress, inspect, delete |
-| `POST /api/documents/{id}/reindex` | Process a stored file again |
-| `GET /api/documents/{id}/chunks`, `/text` | Chunks and extracted text |
-| `POST /api/retrieval/search`, `/compare` | Search with one strategy or all four |
-| `POST /api/chat`, `GET /api/chat/stream` | Answer as JSON or as Server-Sent Events |
-| `POST /api/evaluation/run`, `GET /api/evaluation/results[/{id}]` | Start and read evaluations |
-| `POST /api/benchmark/run`, `GET /api/benchmark/results[/{id}]` | Start and read benchmarks |
-| `GET /api/benchmark/results/{id}/export` | Download as CSV or JSON |
-| `GET` or `PUT /api/settings`, `POST /api/index/rebuild` | Settings and rebuilding |
-| `GET /api/health`, `GET /api/stats` | Status and figures |
+| SQLite is the only source of truth | The search indexes can always be made again, so a crash cannot lose documents |
+| Exact vector search | At this size an approximate index saves no noticeable time and misses results |
+| Citations are checked in code | A prompt cannot guarantee anything |
+| Every format becomes Markdown, except PDF | One reader, one way to mark a passage |
+| Conversations are off until you choose | Questions can be more private than documents |
 
-Errors always have the form `{"error": {"code", "message", "details"}}`.
+Ideas that were measured and **not** kept, with numbers in [Experiments](docs/experiments.md):
 
-## Evaluation method
-
-The dataset stores the relevant passages as **quotes**, not as chunk ids, so labels stay valid when the
-chunk size changes. Questions are divided into exact terms, rewordings, mixed ones and those that need
-two passages. All metrics are defined in [docs/evaluation.md](docs/evaluation.md) and tested against
-values calculated by hand. Faithfulness is judged by a language model that is itself tested with control
-statements in every run. It remains an estimate. What was not
-measured is shown as "not measured", never as a number.
+- **Merging that adapts to the question.** Five variants won on the tuning questions, none for certain on the others.
+- **Giving the model the neighbours of a passage.** The next best passage was more useful in the same space.
+- **Marking whether a source supports a sentence.** A small model left half of the cases open and erred in 2 of 19 of the
+  rest. Beside a sentence, that would look like proof.
+- **A smaller, quantised second model.** Only 6% faster on this processor.
 
 ## Technology
 
 | Part | Used |
 |---|---|
-| Backend | Python, FastAPI, Pydantic, SQLAlchemy, SQLite |
-| Search | FAISS, rank-bm25, Sentence-Transformers (`bge-small-en-v1.5`, `ms-marco-MiniLM-L6-v2`) |
-| Documents | PyMuPDF, markdown-it-py |
-| Generation | Ollama or an OpenAI-compatible server, over httpx |
-| Frontend | Next.js, React, TypeScript, Tailwind CSS, Recharts |
-| Quality | pytest, Vitest, Testing Library, Ruff, mypy, ESLint |
+| Backend | Python, FastAPI, SQLAlchemy, SQLite |
+| Search | FAISS, rank-bm25, Sentence-Transformers |
+| Documents | PyMuPDF, markdown-it-py; Word, HTML and CSV with the standard library |
+| Interface | Next.js, React, TypeScript, Tailwind CSS, PDF.js |
+| Tests | pytest, Vitest, Playwright |
 
 ```
-backend/app/     api, core, ingestion, embeddings, retrieval, reranking,
-                 generation, evaluation, benchmarking, database, models
-backend/tests/   tests on the real search models, with a simulated LLM server
-frontend/        app (pages), components, hooks, lib, types (generated), tests
-examples/        example documents and the labelled dataset
-scripts/         development, tests, example data
-docs/            architecture, evaluation, benchmarking, published results
-data/            your documents, indexes and results (not in Git)
+backend/app/     api, ingestion, retrieval, reranking, generation, evaluation, database
+backend/tests/   tests with the real search models and a simulated language model
+frontend/        app, components, lib, tests, e2e (browser tests), media (recordings)
+examples/        example documents and labelled questions
+docs/            architecture, evaluation, experiments, published results
+data/            your library (not in Git)
 ```
-
-## Performance
-
-- **Models are loaded once** and shared. After a restart they are loaded in the background.
-- **Reranking dominates.** Time grows with the number of candidates. Halving "Rerank candidates" roughly
-  halves the time.
-- **Small rerank batches are faster on a CPU** (8 instead of 16 saved about 14% here), because less
-  padding is computed. Use 32 or more on a GPU.
-- **One thread per physical core** was fastest. Using all logical cores was slower.
-- **BM25 uses an inverted index** with the same scores as `rank-bm25`.
-- **Repeated questions** reuse the query embedding. Benchmarks and comparisons switch this off.
-- **Memory**: each process that loads both models needs about 700 MB. Vectors take 1.5 KB per chunk.
 
 ## Limitations
 
-- No text recognition: scanned PDFs are rejected with an explanation. Tables in PDFs are read row by row
-  as plain text, and pages with several columns may be read in the wrong order.
-- A sentence that crosses a PDF page is split, because chunks never cross pages.
-- The default models are for English. Choose multilingual ones in Settings for other languages. The BM25
-  stopwords and plural rules are English as well.
-- Follow-up questions are sent to the model with the conversation, but the search uses only the latest
-  question. "And how long does that take?" finds little.
-- A checked citation proves that the passage exists, not that it supports the sentence.
-- Declining off-topic questions relies on the reranker. In a test it caught 18 of 20 and wrongly declined 2
-  of 56 answerable ones. It does not catch questions that are close to the topic but not covered.
-- One user, no login. Do not expose it to a network.
-- The published benchmark is small and written for this project.
-
-## Possible next steps
-
-- Rewrite follow-up questions into standalone ones before searching
-- Benchmark on a public dataset such as BEIR
-- Qdrant as a second vector store ([the interface exists](docs/architecture.md#adding-qdrant))
-- Text recognition for scanned documents
+- **A checked citation proves that the passage exists, not that it supports the sentence.** Read it.
+- **Small language models make mistakes.** In a test with version 1.0, `llama3.2:1b` answered 12 of 14 factual questions
+  correctly. Follow-up questions and answers of version 2.0 were only tested with a simulated model.
+- **Scanned PDFs are refused**, because there is no text recognition. Run `ocrmypdf` on them first.
+- **Tables in PDFs are recognised only if lines are drawn around their cells.** Others are read as text.
+- **A sentence that crosses a PDF page is split**, because chunks never cross pages.
+- **Declining off-topic questions works for English with the default models only.** It caught 18 of 20 unrelated
+  questions and wrongly declined 2 of 56 others.
+- **The French and Arabic texts of the interface were not checked by a native reader.** Error messages are in English.
+- **One user, no login.** Do not make it reachable from a network.
+- **Only tested on Linux.**
 
 ## License
 
-[MIT](LICENSE). PyMuPDF, which reads the PDFs, is licensed under the AGPL or commercially. Take this into
-account before you distribute the application or offer it as a service.
+[MIT](LICENSE). PyMuPDF, which reads the PDFs, is licensed under the AGPL or commercially. Take this into account
+before you distribute the application or offer it as a service.
+
+What changed since version 1.0 is in the [changelog](CHANGELOG.md).

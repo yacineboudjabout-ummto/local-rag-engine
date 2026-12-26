@@ -24,8 +24,14 @@ from app.retrieval.text import preprocess_query, stem, tokenize
         ("C++ and C#", ["c++", "c#"]),
         ("TLS 1.3", ["tls", "1.3"]),
         ("the customer's keys", ["customer", "key"]),
-        ("Größe naïve", ["größe", "naïve"]),
+        ("Größe naïve", ["große", "naive"]),
         ("what is it", []),
+        ("GW\u2011504", ["gw-504", "gw", "504"]),  # non-breaking hyphen, common in PDFs
+        ("L'équipe d'astreinte", ["equipe", "astreinte"]),
+        ("don't", ["don't"]),
+        ("المُحَرِّك", ["محرك"]),  # vowel marks are optional in Arabic
+        ("إدارة الأنظمة", ["ادار", "انظم"]),  # so are several letter forms
+        ("على مـــدى", ["مد"]),
         ("", []),
     ],
 )
@@ -160,3 +166,27 @@ def test_rrf_edge_cases() -> None:
     for kwargs in ({"k": 0}, {"weights": [1]}, {"weights": [1, -1]}):
         with pytest.raises(ValueError):
             reciprocal_rank_fusion([["a"], ["b"]], **kwargs)
+
+
+@pytest.mark.parametrize(
+    ("question", "passage"),
+    [
+        ("l'hébergé", "HEBERGES"),  # accents are often left out
+        ("les chevaux", "un cheval"),
+        ("les réseaux", "le réseau"),
+        ("كيف تعمل الشبكة", "شبكات الشركة"),  # article, plural
+        ("وبالمدينة والسيارة", "بالمدينه سيارة"),
+    ],
+)
+def test_forms_of_a_word_meet_in_french_and_arabic(question: str, passage: str) -> None:
+    assert set(tokenize(question)) & set(tokenize(passage))
+
+
+def test_function_words_of_french_and_arabic_are_no_keywords() -> None:
+    assert tokenize("Quelle est l'adresse de votre réseau ?") == ["adress", "reseau"]
+    assert tokenize("ما هي هذه التي في") == []
+
+
+def test_a_french_word_in_capitals_is_a_name() -> None:
+    assert tokenize("DES encryption") == ["des", "encryption"]
+    assert tokenize("la taille des clés") == ["taille", "cle"]

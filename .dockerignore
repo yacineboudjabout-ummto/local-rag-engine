@@ -1,0 +1,16 @@
+# Private data and secrets must never become part of an image
+data
+.env
+.env.*
+*.zip
+.git
+.cache
+.claude
+docs
+**/.venv
+**/node_modules
+**/.next
+**/.next-e2e
+**/__pycache__
+**/test-results
+**/playwright-report

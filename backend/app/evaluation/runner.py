@@ -215,7 +215,7 @@ class EvaluationRunner:
         settings: RuntimeSettings,
     ) -> dict[str, Any]:
         labeled = corpus.questions[position]
-        prompt = prompt_for(settings.llm, labeled.question.question, response.hits[:context_k])
+        prompt = prompt_for(settings, labeled.question.question, response.hits[:context_k])
         done: DoneEvent | None = None
         async for event in generate(provider, settings.llm, prompt):
             if isinstance(event, DoneEvent):

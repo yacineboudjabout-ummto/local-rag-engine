@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app import __version__
-from app.api import chat, documents, retrieval, runs, system
+from app.api import chat, collections, conversations, documents, retrieval, runs, system
 from app.api.errors import register_error_handlers
 from app.api.middleware import BodyLimitMiddleware, RequestLogMiddleware
 from app.core.config import AppConfig
@@ -48,6 +48,8 @@ def create_app(
         documents.router,
         retrieval.router,
         chat.router,
+        conversations.router,
+        collections.router,
         runs.evaluation_router,
         runs.benchmark_router,
         system.router,
@@ -63,7 +65,7 @@ def create_app(
     app.add_middleware(
         CORSMiddleware,
         allow_origins=config.cors_origins,
-        allow_methods=["GET", "POST", "PUT", "DELETE"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
         allow_headers=["Content-Type"],
         expose_headers=["X-Request-ID", "Content-Disposition"],
     )

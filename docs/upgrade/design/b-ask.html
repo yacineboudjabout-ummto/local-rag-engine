@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>B: Ask</title>
+<link rel="stylesheet" href="assets/base.css"><link rel="stylesheet" href="assets/b.css">
+<script src="assets/data.js"></script><script src="assets/mock.js"></script>
+<div class="top">
+  <a class="brand" href="index.html" data-keep><svg viewBox="0 0 28 28" fill="none" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M4 6c7 0 7 8 14 8" stroke="var(--dense)"/><path d="M4 22c7 0 7-8 14-8" stroke="var(--bm25)"/><circle cx="21.5" cy="14" r="3.5" fill="var(--rerank)"/></svg><span>Local RAG Engine</span></a>
+  <nav aria-label="Main"><a href="b-ask.html" data-keep aria-current="page">Ask</a><a href="#">Library</a><a href="b-lab.html" data-keep>Lab</a><a href="#">Settings</a></nav>
+  <div class="right"><button>Conversations</button><button>Whole library</button><button data-theme-button></button></div>
+</div>
+<main>
+  <div class="head">
+    <div><h1>How do we recover when a whole region fails, and how often is that tested?</h1>
+      <p class="meta"><span><i class="dot" style="--c:var(--rerank)"></i>Hybrid + reranking</span><button>Ask again</button><button>Copy with sources</button></p></div>
+    <figure class="track"><div id="flow"></div><div class="ruler" id="ruler"></div></figure>
+  </div>
+  <div class="pairs">
+    <div class="pair" data-key="161"><p class="say">Stop writes in the failed region by revoking its storage lease, then promote the replica in the partner region, send traffic there and scale up its gateway.<button class="num" aria-label="Source 2">2</button></p><div class="strip"></div></div>
+    <div class="pair" data-key="160"><p class="say">The decision should be made no later than 20 minutes after the region has become unreachable.<button class="num" aria-label="Source 1">1</button></p><div class="strip"></div></div>
+    <div class="pair" data-key="163"><p class="say">The complete failover is rehearsed twice a year, in April and in October, and restoring a randomly chosen backup is tested every night.<button class="num" aria-label="Source 3">3</button></p><div class="strip"></div></div>
+    <div class="unused"><h2>Also found, not used in the answer</h2><ul id="unused"></ul></div>
+  </div>
+</main>
+<form class="ask"><div><input aria-label="Question" placeholder="Ask a follow-up question"><button type="button" class="go">Ask</button></div></form>
+<script>
+  let active = Number(params.get("source") ?? 161);
+  for (const pair of $$(".pair")) {
+    const key = Number(pair.dataset.key), p = DATA.passages[key], rects = p.positions.rects;
+    const crop = make("div", { class: "crop" }), inner = make("div", {}, make("img", { src: `assets/page-${p.page}.png`, alt: `Part of page ${p.page}` }));
+    marks(inner, key, "mark"); crop.append(inner);
+    $(".strip", pair).append(make("header", {}, make("span", {}, make("strong", {}, p.file), `, page ${p.page}, ${p.section}`), make("button", {}, "Open page")), crop);
+    const fit = () => {
+      /* Cut away the page margins, so the text is as large as the statement beside it. */
+      const zoom = 1.2, w = crop.offsetWidth * zoom, h = (w * 595) / 420, top = rects[0][1] * h, bottom = rects.at(-1)[3] * h;
+      Object.assign(inner.style, { width: `${zoom * 100}%`, left: `${-0.1 * w}px`, top: `${11 - top}px` }); /* End after a whole line, never in the middle of one. */
+      const end = rects.map((r) => r[3] * h - top).filter((y) => y <= 190).at(-1); crop.style.height = `${Math.min(bottom - top, end) + 12}px`;
+    };
+    addEventListener("resize", fit); fit();
+    pair.addEventListener("click", () => { active = key; show(); });
+  }
+  DATA.final.filter((k) => ![160, 161, 163].includes(k)).forEach((k) => $("#unused").append(make("li", {}, make("strong", {}, String(DATA.final.indexOf(k) + 1)), `${place(k)}, ${DATA.passages[k].section}`, make("span", {}, DATA.passages[k].text.slice(0, 88) + "…"))));
+  const total = STAGES.reranked.ms, scale = (ms) => `${(ms / total) * 100}%`;
+  const ticks = [[0, "Question", 0], [STAGES.fused.ms, `${Math.round(STAGES.fused.ms)} ms: found and merged`, 6], [total, `${Math.round(total)} ms: reranked`, null]];
+  for (const [ms, label, shift] of ticks) { const text = make("span", {}, ms ? label : ""); if (shift === null) text.style.right = 0; else { text.style.left = scale(ms); } const tick = make("i"); tick.style.left = scale(ms); $("#ruler").append(tick, text); }
+  function show() { $$(".pair").forEach((p) => p.classList.toggle("on", Number(p.dataset.key) === active)); flow($("#flow"), { active, row: 8, visible: 7, fusedVisible: 14, end: 19, width: 700, onPick: (k) => { active = k; show(); } }); }
+  document.fonts.ready.then(show);
+</script>
+</html>

@@ -12,8 +12,12 @@ from app.benchmarking.export import questions_csv, summary_csv
 from app.core.errors import ConflictError
 from app.models.runs import (
     BenchmarkRequest,
+    DatasetDetail,
     DatasetInfo,
     EvaluationRequest,
+    QuestionIn,
+    RunComparison,
+    RunComparisonRequest,
     RunDetail,
     RunSummary,
 )
@@ -31,6 +35,33 @@ Limit = Annotated[int, Query(ge=1, le=200)]
 @evaluation_router.get("/datasets")
 def list_datasets(services: Services) -> list[DatasetInfo]:
     return services.runs.datasets()
+
+
+_AUTHOR: dict[int | str, dict[str, Any]] = {
+    code: {"model": ErrorResponse} for code in (404, 409, 422)
+}
+
+
+@evaluation_router.get("/datasets/{key}", responses={404: {"model": ErrorResponse}})
+def get_dataset(key: str, services: Services) -> DatasetDetail:
+    return services.dataset_author.detail(key)
+
+
+@evaluation_router.post("/datasets/{key}/questions", status_code=201, responses=_AUTHOR)
+def add_question(key: str, question: QuestionIn, services: Services) -> DatasetDetail:
+    """Save a question with the quote that answers it. The first one creates the dataset."""
+    return services.dataset_author.add(key, question)
+
+
+@evaluation_router.delete("/datasets/{key}/questions/{question_id}", responses=_AUTHOR)
+def remove_question(key: str, question_id: str, services: Services) -> DatasetDetail:
+    return services.dataset_author.remove(key, question_id)
+
+
+@evaluation_router.post("/compare", responses=_AUTHOR)
+def compare_evaluations(request: RunComparisonRequest, services: Services) -> RunComparison:
+    """What got better or worse between two runs, with a 95% interval for every difference."""
+    return services.runs.compare("evaluation", request)
 
 
 @evaluation_router.post("/run", status_code=202, responses=_START)
@@ -51,6 +82,12 @@ def get_evaluation(run_id: str, services: Services) -> RunDetail:
 @benchmark_router.post("/run", status_code=202, responses=_START)
 async def run_benchmark(services: Services, request: BenchmarkRequest) -> RunSummary:
     return services.runs.start_benchmark(request.dataset, request.repeats)
+
+
+@benchmark_router.post("/compare", responses=_AUTHOR)
+def compare_benchmarks(request: RunComparisonRequest, services: Services) -> RunComparison:
+    """The same for one strategy of two benchmark runs."""
+    return services.runs.compare("benchmark", request)
 
 
 @benchmark_router.get("/results")

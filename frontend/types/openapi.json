@@ -103,6 +103,73 @@
         }
       }
     },
+    "/api/documents/examples": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Add Example Documents",
+        "description": "Add the documents of a fictional company to try the application with.",
+        "operationId": "add_example_documents_api_documents_examples_post",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/documents/organize": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Organize Documents",
+        "description": "Add or remove collections and tags of several documents. All of it happens or nothing.",
+        "operationId": "organize_documents_api_documents_organize_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/documents/{document_id}": {
       "get": {
         "tags": [
@@ -272,6 +339,89 @@
         }
       }
     },
+    "/api/documents/{document_id}/preview": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Preview Chunks",
+        "description": "Where the boundaries would be with other settings. Nothing is stored or embedded.",
+        "operationId": "preview_chunks_api_documents__document_id__preview_post",
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Document Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChunkingSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChunkPreview"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
     "/api/documents/{document_id}/chunks": {
       "get": {
         "tags": [
@@ -343,6 +493,135 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/documents/{document_id}/original": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Get Original",
+        "description": "The file as it was uploaded.\n\nUploaded files are not trusted. Only a PDF keeps its type; everything else is sent as plain\ntext, and the sandbox takes away scripts and this origin even if a browser guesses otherwise.",
+        "operationId": "get_original_api_documents__document_id__original_get",
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Document Id"
+            }
+          },
+          {
+            "name": "download",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Download"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/documents/{document_id}/reading": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Get Reading Text",
+        "description": "The Markdown that the positions of the chunks refer to: the file itself, or what a Word,\nHTML, text or CSV file was converted to.",
+        "operationId": "get_reading_text_api_documents__document_id__reading_get",
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Document Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
           }
         }
       }
@@ -452,6 +731,54 @@
         }
       }
     },
+    "/api/retrieval/stream": {
+      "post": {
+        "tags": [
+          "retrieval"
+        ],
+        "summary": "Follow Search",
+        "description": "The same search as Server-Sent Events: a `stage` event whenever a stage has really finished,\nthen `result`.",
+        "operationId": "follow_search_api_retrieval_stream_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/event-stream": {}
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/retrieval/compare": {
       "post": {
         "tags": [
@@ -504,13 +831,225 @@
         }
       }
     },
+    "/api/retrieval/rankings": {
+      "post": {
+        "tags": [
+          "retrieval"
+        ],
+        "summary": "Rankings",
+        "description": "The dense and the BM25 ranking, up to 500 passages each, without fusion or reranking. With\nthem a client can apply weights and limits itself and see the effect at once.",
+        "operationId": "rankings_api_retrieval_rankings_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RankingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RankingsResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/retrieval/rerank": {
+      "post": {
+        "tags": [
+          "retrieval"
+        ],
+        "summary": "Rerank",
+        "description": "Scores of the reranker for some passages.",
+        "operationId": "rerank_api_retrieval_rerank_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RerankRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RerankResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/retrieval/passages": {
+      "post": {
+        "tags": [
+          "retrieval"
+        ],
+        "summary": "Passages",
+        "description": "Passages by key, in the given order. Keys that do not exist any more are left out.",
+        "operationId": "passages_api_retrieval_passages_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PassagesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Passage"
+                  },
+                  "type": "array",
+                  "title": "Response Passages Api Retrieval Passages Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/retrieval/locate": {
+      "post": {
+        "tags": [
+          "retrieval"
+        ],
+        "summary": "Locate",
+        "description": "Where any passage of the library stands for a question, however far down that is.",
+        "operationId": "locate_api_retrieval_locate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocateResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/chat": {
       "post": {
         "tags": [
           "chat"
         ],
         "summary": "Chat",
-        "description": "Answer a question from the library with citations.\n\nWith `\"stream\": true` the answer arrives as Server-Sent Events: one `sources` event, then\n`token` events, then `done` (or `error`).",
+        "description": "Answer a question from the library with citations.\n\nWith `\"stream\": true` the answer arrives as Server-Sent Events: `query` if a follow-up question\nwas rewritten, a `stage` event whenever a stage of the search finishes, one `sources` event,\nthen `token` events, then `done` (or `error`).",
         "operationId": "chat_api_chat_post",
         "requestBody": {
           "content": {
@@ -646,6 +1185,524 @@
         }
       }
     },
+    "/api/conversations": {
+      "get": {
+        "tags": [
+          "conversations"
+        ],
+        "summary": "List Conversations",
+        "description": "The latest first. ``query`` looks for all its words in titles, questions and answers.",
+        "operationId": "list_conversations_api_conversations_get",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Query"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConversationSummary"
+                  },
+                  "title": "Response List Conversations Api Conversations Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "conversations"
+        ],
+        "summary": "Create Conversation",
+        "operationId": "create_conversation_api_conversations_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConversationIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationSummary"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "conversations"
+        ],
+        "summary": "Delete All Conversations",
+        "description": "Removes every conversation, also from backups of the library, and overwrites the text.",
+        "operationId": "delete_all_conversations_api_conversations_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletedConversations"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/conversations/{conversation_id}": {
+      "get": {
+        "tags": [
+          "conversations"
+        ],
+        "summary": "Get Conversation",
+        "operationId": "get_conversation_api_conversations__conversation_id__get",
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Conversation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "conversations"
+        ],
+        "summary": "Rename Conversation",
+        "operationId": "rename_conversation_api_conversations__conversation_id__patch",
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Conversation Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConversationChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationSummary"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "conversations"
+        ],
+        "summary": "Delete Conversation",
+        "operationId": "delete_conversation_api_conversations__conversation_id__delete",
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Conversation Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/conversations/{conversation_id}/export": {
+      "get": {
+        "tags": [
+          "conversations"
+        ],
+        "summary": "Export Conversation",
+        "description": "Markdown with the cited passages in full.",
+        "operationId": "export_conversation_api_conversations__conversation_id__export_get",
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Conversation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/markdown": {}
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/collections": {
+      "get": {
+        "tags": [
+          "collections"
+        ],
+        "summary": "List Collections",
+        "operationId": "list_collections_api_collections_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CollectionOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Collections Api Collections Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "collections"
+        ],
+        "summary": "Create Collection",
+        "operationId": "create_collection_api_collections_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CollectionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/collections/{collection_id}": {
+      "patch": {
+        "tags": [
+          "collections"
+        ],
+        "summary": "Rename Collection",
+        "operationId": "rename_collection_api_collections__collection_id__patch",
+        "parameters": [
+          {
+            "name": "collection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Collection Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CollectionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "collections"
+        ],
+        "summary": "Delete Collection",
+        "description": "The documents stay in the library.",
+        "operationId": "delete_collection_api_collections__collection_id__delete",
+        "parameters": [
+          {
+            "name": "collection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Collection Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/evaluation/datasets": {
       "get": {
         "tags": [
@@ -664,6 +1721,264 @@
                   },
                   "type": "array",
                   "title": "Response List Datasets Api Evaluation Datasets Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/evaluation/datasets/{key}": {
+      "get": {
+        "tags": [
+          "evaluation"
+        ],
+        "summary": "Get Dataset",
+        "operationId": "get_dataset_api_evaluation_datasets__key__get",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/evaluation/datasets/{key}/questions": {
+      "post": {
+        "tags": [
+          "evaluation"
+        ],
+        "summary": "Add Question",
+        "description": "Save a question with the quote that answers it. The first one creates the dataset.",
+        "operationId": "add_question_api_evaluation_datasets__key__questions_post",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/evaluation/datasets/{key}/questions/{question_id}": {
+      "delete": {
+        "tags": [
+          "evaluation"
+        ],
+        "summary": "Remove Question",
+        "operationId": "remove_question_api_evaluation_datasets__key__questions__question_id__delete",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          },
+          {
+            "name": "question_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Question Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/evaluation/compare": {
+      "post": {
+        "tags": [
+          "evaluation"
+        ],
+        "summary": "Compare Evaluations",
+        "description": "What got better or worse between two runs, with a 95% interval for every difference.",
+        "operationId": "compare_evaluations_api_evaluation_compare_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunComparisonRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunComparison"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -894,6 +2209,68 @@
         }
       }
     },
+    "/api/benchmark/compare": {
+      "post": {
+        "tags": [
+          "benchmark"
+        ],
+        "summary": "Compare Benchmarks",
+        "description": "The same for one strategy of two benchmark runs.",
+        "operationId": "compare_benchmarks_api_benchmark_compare_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunComparisonRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunComparison"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/benchmark/results": {
       "get": {
         "tags": [
@@ -1113,6 +2490,32 @@
         }
       }
     },
+    "/api/models": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Search Models",
+        "description": "The two models the search needs.",
+        "operationId": "search_models_api_models_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SearchModel"
+                  },
+                  "type": "array",
+                  "title": "Response Search Models Api Models Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/settings": {
       "get": {
         "tags": [
@@ -1181,8 +2584,25 @@
           "system"
         ],
         "summary": "Check Llm",
-        "description": "Contact the configured LLM server and list its models.",
+        "description": "Contact a language model server and list its models: the saved one, or one that is only\nbeing tried. A saved API key is sent to nobody but the server it was saved for.",
         "operationId": "check_llm_api_settings_llm_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/LLMCandidate"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Candidate"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1190,6 +2610,42 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LLMCheckResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/suggestions": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Suggestions",
+        "description": "Topics from the headings of the library. No model is asked, so they are always true.",
+        "operationId": "suggestions_api_suggestions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Suggestion"
+                  },
+                  "type": "array",
+                  "title": "Response Suggestions Api Suggestions Get"
                 }
               }
             }
@@ -1312,6 +2768,69 @@
                 "type": "null"
               }
             ]
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Scope"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Defaults to the whole library"
+          },
+          "conversation_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Id",
+            "description": "Keep the exchange in this conversation and use its history. Without it nothing is stored."
+          },
+          "exchange_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Id",
+            "description": "Id for the stored exchange, chosen by the client so it can refer to it"
+          },
+          "replace_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replace From",
+            "description": "Remove this exchange and all later ones first, to edit or repeat a question"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model",
+            "description": "Another model on the configured server, once"
           },
           "stream": {
             "type": "boolean",
@@ -1475,6 +2994,32 @@
             "additionalProperties": true,
             "type": "object",
             "title": "Metadata"
+          },
+          "positions": {
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/PdfPositions"
+                  },
+                  {
+                    "$ref": "#/components/schemas/TextPositions"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "kind",
+                  "mapping": {
+                    "pdf": "#/components/schemas/PdfPositions",
+                    "text": "#/components/schemas/TextPositions"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Positions",
+            "description": "Place in the original. Null if it is not known"
           }
         },
         "type": "object",
@@ -1521,6 +3066,28 @@
         ],
         "title": "ChunkPage"
       },
+      "ChunkPreview": {
+        "properties": {
+          "chunk_size": {
+            "type": "integer",
+            "title": "Chunk Size",
+            "description": "What would really be used; lower than asked for if the model reads less"
+          },
+          "chunks": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewChunk"
+            },
+            "type": "array",
+            "title": "Chunks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chunk_size",
+          "chunks"
+        ],
+        "title": "ChunkPreview"
+      },
       "ChunkingSettings": {
         "properties": {
           "chunk_size": {
@@ -1544,6 +3111,45 @@
         "type": "object",
         "title": "ChunkingSettings"
       },
+      "CollectionIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CollectionIn"
+      },
+      "CollectionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "documents": {
+            "type": "integer",
+            "title": "Documents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "documents"
+        ],
+        "title": "CollectionOut"
+      },
       "CompareRequest": {
         "properties": {
           "query": {
@@ -1556,6 +3162,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/RetrievalParams"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Scope"
               },
               {
                 "type": "null"
@@ -1594,6 +3210,180 @@
         ],
         "title": "CompareResponse"
       },
+      "ConversationChange": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "title": "ConversationChange"
+      },
+      "ConversationIn": {
+        "properties": {
+          "scope": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Scope"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ConversationIn"
+      },
+      "ConversationOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "The first question until it is renamed; empty before that"
+          },
+          "questions": {
+            "type": "integer",
+            "title": "Questions"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Scope"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "exchanges": {
+            "items": {
+              "$ref": "#/components/schemas/ExchangeOut"
+            },
+            "type": "array",
+            "title": "Exchanges"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "questions",
+          "scope",
+          "created_at",
+          "updated_at",
+          "exchanges"
+        ],
+        "title": "ConversationOut"
+      },
+      "ConversationSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "The first question until it is renamed; empty before that"
+          },
+          "questions": {
+            "type": "integer",
+            "title": "Questions"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Scope"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "questions",
+          "scope",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ConversationSummary"
+      },
+      "DatasetDetail": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "editable": {
+            "type": "boolean",
+            "title": "Editable"
+          },
+          "documents": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Documents"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/Question"
+            },
+            "type": "array",
+            "title": "Questions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "editable",
+          "documents",
+          "questions"
+        ],
+        "title": "DatasetDetail"
+      },
       "DatasetInfo": {
         "properties": {
           "key": {
@@ -1626,6 +3416,24 @@
             },
             "type": "object",
             "title": "Categories"
+          },
+          "editable": {
+            "type": "boolean",
+            "title": "Editable",
+            "description": "Made from the library; questions can be added",
+            "default": false
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem",
+            "description": "Why the file cannot be used; the counts are 0 in that case"
           }
         },
         "type": "object",
@@ -1639,6 +3447,25 @@
           "categories"
         ],
         "title": "DatasetInfo"
+      },
+      "DeletedConversations": {
+        "properties": {
+          "conversations": {
+            "type": "integer",
+            "title": "Conversations"
+          },
+          "backups": {
+            "type": "integer",
+            "title": "Backups",
+            "description": "Backups of the library that contained conversations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "conversations",
+          "backups"
+        ],
+        "title": "DeletedConversations"
       },
       "DocumentOut": {
         "properties": {
@@ -1733,6 +3560,21 @@
             "type": "object",
             "title": "Metadata"
           },
+          "collections": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Collections",
+            "description": "Ids of the collections it belongs to"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -1772,6 +3614,8 @@
           "token_count",
           "embedding_model",
           "metadata",
+          "collections",
+          "tags",
           "created_at",
           "updated_at",
           "indexed_at"
@@ -1930,6 +3774,233 @@
         "type": "object",
         "title": "EvaluationSettings"
       },
+      "Evidence": {
+        "properties": {
+          "document": {
+            "type": "string",
+            "title": "Document"
+          },
+          "quote": {
+            "type": "string",
+            "minLength": 15,
+            "title": "Quote"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "document",
+          "quote"
+        ],
+        "title": "Evidence"
+      },
+      "EvidenceIn": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Document Id"
+          },
+          "quote": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 15,
+            "title": "Quote"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "document_id",
+          "quote"
+        ],
+        "title": "EvidenceIn"
+      },
+      "ExchangeFailure": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ExchangeFailure"
+      },
+      "ExchangeOut": {
+        "properties": {
+          "query": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Query",
+            "description": "The rewritten question, if it was rewritten"
+          },
+          "timings_ms": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Timings Ms"
+          },
+          "retrieval_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieval Ms"
+          },
+          "generation_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generation Ms"
+          },
+          "total_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Ms"
+          },
+          "cited_sources": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Cited Sources"
+          },
+          "removed_citations": {
+            "type": "integer",
+            "title": "Removed Citations",
+            "default": 0
+          },
+          "insufficient_context": {
+            "type": "boolean",
+            "title": "Insufficient Context",
+            "default": false
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExchangeFailure"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "answering",
+              "done",
+              "stopped",
+              "error"
+            ],
+            "title": "Status"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "strategy": {
+            "$ref": "#/components/schemas/Strategy"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceOut"
+            },
+            "type": "array",
+            "title": "Sources",
+            "description": "The passages as they were at that time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "question",
+          "status",
+          "answer",
+          "strategy",
+          "sources",
+          "created_at"
+        ],
+        "title": "ExchangeOut"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1970,6 +4041,17 @@
             },
             "type": "object",
             "title": "Loaded Models"
+          },
+          "preparing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Preparing"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Passages whose lost vectors are being made again. Search is incomplete so far."
           }
         },
         "type": "object",
@@ -1978,7 +4060,8 @@
           "version",
           "device",
           "indexed_chunks",
-          "loaded_models"
+          "loaded_models",
+          "preparing"
         ],
         "title": "HealthResponse"
       },
@@ -2065,6 +4148,30 @@
         "type": "object",
         "title": "HitScores",
         "description": "What each stage thought of a chunk. ``None`` means the stage did not return it."
+      },
+      "LLMCandidate": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "none",
+              "ollama",
+              "openai"
+            ],
+            "title": "Provider"
+          },
+          "base_url": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Base Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "base_url"
+        ],
+        "title": "LLMCandidate"
       },
       "LLMCheckResponse": {
         "properties": {
@@ -2198,17 +4305,724 @@
             "title": "Timeout Seconds",
             "default": 180
           },
+          "rewrite_follow_ups": {
+            "type": "boolean",
+            "title": "Rewrite Follow Ups",
+            "description": "Let the model make follow-up questions stand alone before searching",
+            "default": true
+          },
           "min_relevance": {
-            "type": "number",
-            "maximum": 100.0,
-            "minimum": -100.0,
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": -100.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Min Relevance",
-            "default": -10.5
+            "description": "Questions whose best passage scores lower are declined. In units of the reranker. Null uses the value measured for the reranker, or no limit if there is none."
           }
         },
         "additionalProperties": false,
         "type": "object",
         "title": "LLMSettings"
+      },
+      "LocateRequest": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Query"
+          },
+          "chunk_id": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Chunk Id"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Scope"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "query",
+          "chunk_id"
+        ],
+        "title": "LocateRequest"
+      },
+      "LocateResponse": {
+        "properties": {
+          "passage": {
+            "$ref": "#/components/schemas/Passage"
+          },
+          "index_size": {
+            "type": "integer",
+            "title": "Index Size"
+          },
+          "dense_rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dense Rank"
+          },
+          "dense_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dense Score"
+          },
+          "bm25_rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bm25 Rank"
+          },
+          "bm25_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bm25 Score"
+          },
+          "shared_words": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Shared Words",
+            "description": "Words of the question that the passage contains"
+          }
+        },
+        "type": "object",
+        "required": [
+          "passage",
+          "index_size",
+          "dense_rank",
+          "dense_score",
+          "bm25_rank",
+          "bm25_score",
+          "shared_words"
+        ],
+        "title": "LocateResponse",
+        "description": "Where one passage stands among all others. Null means the retriever does not find it."
+      },
+      "MetricChange": {
+        "properties": {
+          "before": {
+            "type": "number",
+            "title": "Before"
+          },
+          "after": {
+            "type": "number",
+            "title": "After"
+          },
+          "difference": {
+            "type": "number",
+            "title": "Difference"
+          },
+          "low": {
+            "type": "number",
+            "title": "Low",
+            "description": "Lower end of the 95% interval of the difference"
+          },
+          "high": {
+            "type": "number",
+            "title": "High"
+          }
+        },
+        "type": "object",
+        "required": [
+          "before",
+          "after",
+          "difference",
+          "low",
+          "high"
+        ],
+        "title": "MetricChange"
+      },
+      "OrganizeRequest": {
+        "properties": {
+          "document_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Document Ids"
+          },
+          "add_collections": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Add Collections"
+          },
+          "remove_collections": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Remove Collections"
+          },
+          "add_tags": {
+            "items": {
+              "type": "string",
+              "maxLength": 40,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Add Tags"
+          },
+          "remove_tags": {
+            "items": {
+              "type": "string",
+              "maxLength": 40,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Remove Tags"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "document_ids"
+        ],
+        "title": "OrganizeRequest",
+        "description": "Changes the collections and tags of several documents at once."
+      },
+      "Passage": {
+        "properties": {
+          "key": {
+            "type": "integer",
+            "title": "Key"
+          },
+          "chunk_id": {
+            "type": "string",
+            "title": "Chunk Id"
+          },
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "page_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Number"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section"
+          },
+          "chunk_index": {
+            "type": "integer",
+            "title": "Chunk Index"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "positions": {
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/PdfPositions"
+                  },
+                  {
+                    "$ref": "#/components/schemas/TextPositions"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "kind",
+                  "mapping": {
+                    "pdf": "#/components/schemas/PdfPositions",
+                    "text": "#/components/schemas/TextPositions"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Positions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "chunk_id",
+          "document_id",
+          "filename",
+          "page_number",
+          "section",
+          "chunk_index",
+          "text",
+          "positions"
+        ],
+        "title": "Passage"
+      },
+      "PassagesRequest": {
+        "properties": {
+          "keys": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Keys"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "keys"
+        ],
+        "title": "PassagesRequest"
+      },
+      "PdfPositions": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "pdf",
+            "title": "Kind",
+            "default": "pdf"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "rects": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 4,
+              "minItems": 4
+            },
+            "type": "array",
+            "title": "Rects",
+            "description": "Left, top, right and bottom of every line, as shares of the displayed page"
+          }
+        },
+        "type": "object",
+        "required": [
+          "page",
+          "rects"
+        ],
+        "title": "PdfPositions"
+      },
+      "Preparing": {
+        "properties": {
+          "done": {
+            "type": "integer",
+            "title": "Done"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "done",
+          "total"
+        ],
+        "title": "Preparing"
+      },
+      "PreviewChunk": {
+        "properties": {
+          "chunk_index": {
+            "type": "integer",
+            "title": "Chunk Index"
+          },
+          "page_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Number"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "token_count": {
+            "type": "integer",
+            "title": "Token Count"
+          },
+          "positions": {
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/PdfPositions"
+                  },
+                  {
+                    "$ref": "#/components/schemas/TextPositions"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "kind",
+                  "mapping": {
+                    "pdf": "#/components/schemas/PdfPositions",
+                    "text": "#/components/schemas/TextPositions"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Positions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chunk_index",
+          "page_number",
+          "section",
+          "text",
+          "token_count",
+          "positions"
+        ],
+        "title": "PreviewChunk"
+      },
+      "PrivacySettings": {
+        "properties": {
+          "store_conversations": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Store Conversations",
+            "description": "Null until the user has chosen; nothing is stored before that"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PrivacySettings"
+      },
+      "Question": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "question": {
+            "type": "string",
+            "minLength": 3,
+            "title": "Question"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "semantic",
+              "keyword",
+              "mixed",
+              "multi"
+            ],
+            "title": "Category"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Evidence"
+          },
+          "expected_answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Answer"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "question",
+          "category",
+          "evidence"
+        ],
+        "title": "Question"
+      },
+      "QuestionChange": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "before_rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before Rank",
+            "description": "Rank of the first right passage; null if missed"
+          },
+          "after_rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Rank"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "question",
+          "category",
+          "before_rank",
+          "after_rank"
+        ],
+        "title": "QuestionChange"
+      },
+      "QuestionIn": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 3,
+            "title": "Question"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "semantic",
+              "keyword",
+              "mixed",
+              "multi"
+            ],
+            "title": "Category"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceIn"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Evidence"
+          },
+          "expected_answer": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Answer"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "question",
+          "category",
+          "evidence"
+        ],
+        "title": "QuestionIn",
+        "description": "A question with the passage that answers it, marked in a document of the library."
+      },
+      "RankedItem": {
+        "properties": {
+          "key": {
+            "type": "integer",
+            "title": "Key"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "score"
+        ],
+        "title": "RankedItem"
+      },
+      "RankingsRequest": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Query"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Scope"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "title": "RankingsRequest"
+      },
+      "RankingsResponse": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "index_size": {
+            "type": "integer",
+            "title": "Index Size"
+          },
+          "dense": {
+            "items": {
+              "$ref": "#/components/schemas/RankedItem"
+            },
+            "type": "array",
+            "title": "Dense"
+          },
+          "bm25": {
+            "items": {
+              "$ref": "#/components/schemas/RankedItem"
+            },
+            "type": "array",
+            "title": "Bm25"
+          },
+          "timings_ms": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Timings Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query",
+          "index_size",
+          "dense",
+          "bm25",
+          "timings_ms"
+        ],
+        "title": "RankingsResponse",
+        "description": "Both rankings before any setting is applied, so a client can try settings by itself."
       },
       "RebuildResponse": {
         "properties": {
@@ -2256,6 +5070,53 @@
           "message"
         ],
         "title": "RejectedFile"
+      },
+      "RerankRequest": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Query"
+          },
+          "keys": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Keys"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "query",
+          "keys"
+        ],
+        "title": "RerankRequest"
+      },
+      "RerankResponse": {
+        "properties": {
+          "scores": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Scores"
+          },
+          "duration_ms": {
+            "type": "number",
+            "title": "Duration Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scores",
+          "duration_ms"
+        ],
+        "title": "RerankResponse"
       },
       "RerankerSettings": {
         "properties": {
@@ -2395,6 +5256,79 @@
         "additionalProperties": false,
         "type": "object",
         "title": "RetrievalSettings"
+      },
+      "RunComparison": {
+        "properties": {
+          "questions": {
+            "type": "integer",
+            "title": "Questions",
+            "description": "Questions that both runs answered"
+          },
+          "metrics": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/MetricChange"
+            },
+            "type": "object",
+            "title": "Metrics"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionChange"
+            },
+            "type": "array",
+            "title": "Changes",
+            "description": "Largest change first"
+          },
+          "settings_changed": {
+            "additionalProperties": {
+              "items": {},
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Settings Changed",
+            "description": "Settings that differ between the runs, as [before, after]"
+          }
+        },
+        "type": "object",
+        "required": [
+          "questions",
+          "metrics",
+          "changes",
+          "settings_changed"
+        ],
+        "title": "RunComparison"
+      },
+      "RunComparisonRequest": {
+        "properties": {
+          "before": {
+            "type": "string",
+            "maxLength": 32,
+            "title": "Before"
+          },
+          "after": {
+            "type": "string",
+            "maxLength": 32,
+            "title": "After"
+          },
+          "strategy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Strategy"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Which strategy of two benchmark runs"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "before",
+          "after"
+        ],
+        "title": "RunComparisonRequest"
       },
       "RunDetail": {
         "properties": {
@@ -2619,8 +5553,45 @@
         ],
         "title": "RunSummary"
       },
+      "Scope": {
+        "properties": {
+          "documents": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "title": "Documents"
+          },
+          "collections": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Collections"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Tags"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Scope",
+        "description": "Documents to search in: those named here, in one of the collections or with one of the\ntags. An empty scope means the whole library."
+      },
       "SearchHit": {
         "properties": {
+          "key": {
+            "type": "integer",
+            "title": "Key",
+            "description": "Identifies the passage in the rankings of the stage events"
+          },
           "rank": {
             "type": "integer",
             "title": "Rank"
@@ -2674,10 +5645,37 @@
           },
           "scores": {
             "$ref": "#/components/schemas/HitScores"
+          },
+          "positions": {
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/PdfPositions"
+                  },
+                  {
+                    "$ref": "#/components/schemas/TextPositions"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "kind",
+                  "mapping": {
+                    "pdf": "#/components/schemas/PdfPositions",
+                    "text": "#/components/schemas/TextPositions"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Positions",
+            "description": "Place in the original. Null if it is not known"
           }
         },
         "type": "object",
         "required": [
+          "key",
           "rank",
           "score",
           "chunk_id",
@@ -2690,6 +5688,39 @@
           "scores"
         ],
         "title": "SearchHit"
+      },
+      "SearchModel": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "embedding",
+              "reranker"
+            ],
+            "title": "Role"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "cached": {
+            "type": "boolean",
+            "title": "Cached",
+            "description": "On this computer, so no download is needed"
+          },
+          "loaded": {
+            "type": "boolean",
+            "title": "Loaded"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role",
+          "name",
+          "cached",
+          "loaded"
+        ],
+        "title": "SearchModel"
       },
       "SearchRequest": {
         "properties": {
@@ -2719,6 +5750,17 @@
               }
             ],
             "description": "Defaults to the saved settings"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Scope"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Defaults to the whole library"
           }
         },
         "additionalProperties": false,
@@ -2795,6 +5837,9 @@
           "evaluation": {
             "$ref": "#/components/schemas/EvaluationSettings"
           },
+          "privacy": {
+            "$ref": "#/components/schemas/PrivacySettings"
+          },
           "llm_api_key_set": {
             "type": "boolean",
             "title": "Llm Api Key Set"
@@ -2802,7 +5847,33 @@
           "index_stale": {
             "type": "boolean",
             "title": "Index Stale",
-            "description": "The index was built with a different embedding model"
+            "description": "Rebuilding the library would change it"
+          },
+          "stale_reasons": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "embedding_model",
+                "chunking",
+                "pipeline"
+              ]
+            },
+            "type": "array",
+            "title": "Stale Reasons",
+            "description": "What changed since the documents were indexed: the embedding model, the chunking settings, or the way this version reads documents"
+          },
+          "stale_documents": {
+            "type": "integer",
+            "title": "Stale Documents",
+            "description": "Documents that were indexed before the change"
+          },
+          "reset_sections": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reset Sections",
+            "description": "Saved settings that could not be read, so their defaults are used"
           },
           "index_embedding_model": {
             "anyOf": [
@@ -2814,6 +5885,11 @@
               }
             ],
             "title": "Index Embedding Model"
+          },
+          "unsuited_documents": {
+            "type": "integer",
+            "title": "Unsuited Documents",
+            "description": "Documents in a language the chosen embedding model was not made for"
           }
         },
         "additionalProperties": false,
@@ -2821,7 +5897,11 @@
         "required": [
           "llm_api_key_set",
           "index_stale",
-          "index_embedding_model"
+          "stale_reasons",
+          "stale_documents",
+          "reset_sections",
+          "index_embedding_model",
+          "unsuited_documents"
         ],
         "title": "SettingsResponse"
       },
@@ -2881,6 +5961,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/EvaluationSettings"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "privacy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PrivacySettings"
               },
               {
                 "type": "null"
@@ -3016,6 +6106,92 @@
           "hybrid_rerank"
         ],
         "title": "Strategy"
+      },
+      "Suggestion": {
+        "properties": {
+          "document": {
+            "type": "string",
+            "title": "Document",
+            "description": "Title of the document"
+          },
+          "section": {
+            "type": "string",
+            "title": "Section",
+            "description": "One of its headings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document",
+          "section"
+        ],
+        "title": "Suggestion",
+        "description": "A topic that the library certainly covers, for a first question."
+      },
+      "TextPositions": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "text",
+            "title": "Kind",
+            "default": "text"
+          },
+          "ranges": {
+            "items": {
+              "$ref": "#/components/schemas/TextRange"
+            },
+            "type": "array",
+            "title": "Ranges"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ranges"
+        ],
+        "title": "TextPositions"
+      },
+      "TextRange": {
+        "properties": {
+          "lines": {
+            "prefixItems": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Lines",
+            "description": "First and last line in the file, from 1"
+          },
+          "start": {
+            "type": "integer",
+            "title": "Start",
+            "description": "Offset in the text of the element on these lines"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End",
+            "description": "Null means up to the end of the element"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lines",
+          "start",
+          "end"
+        ],
+        "title": "TextRange"
       },
       "UploadResponse": {
         "properties": {

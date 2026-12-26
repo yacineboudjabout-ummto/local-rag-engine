@@ -1,0 +1,72 @@
+{
+  "billing-and-quotas.md": {
+    "chunks": 6,
+    "text": "8cb7291bc1bedf02",
+    "tokens": "b03b4363d07826a7"
+  },
+  "data-retention.md": {
+    "chunks": 3,
+    "text": "20ed62fb69c2fe7a",
+    "tokens": "cc0f270caaecad52"
+  },
+  "deployment-guide.md": {
+    "chunks": 5,
+    "text": "737e3e28cf679caa",
+    "tokens": "a01d28fb902473e8"
+  },
+  "disaster-recovery.pdf": {
+    "chunks": 8,
+    "text": "79ead4da24c8842d",
+    "tokens": "66d176cb2dd24a8f"
+  },
+  "edge-appliance-datasheet.pdf": {
+    "chunks": 9,
+    "text": "52609249c529c71a",
+    "tokens": "7125020e4c4f71ff"
+  },
+  "employee-handbook.md": {
+    "chunks": 5,
+    "text": "030ddfa9abca6ee4",
+    "tokens": "4b0d209de875e124"
+  },
+  "error-code-reference.md": {
+    "chunks": 6,
+    "text": "6e472ba800febc0e",
+    "tokens": "cb34e4afcf7bbe8a"
+  },
+  "gateway-operations.md": {
+    "chunks": 6,
+    "text": "9efe9f52ec3a7ede",
+    "tokens": "d823315af3c0fb52"
+  },
+  "incident-response.md": {
+    "chunks": 5,
+    "text": "f5e04b27c18be55c",
+    "tokens": "76b810c7a879643a"
+  },
+  "networking.md": {
+    "chunks": 7,
+    "text": "1526d3c1a1e1f2b7",
+    "tokens": "31cfc43f892e7629"
+  },
+  "observability.md": {
+    "chunks": 5,
+    "text": "9a0bb790946c0663",
+    "tokens": "db10d182c3f97997"
+  },
+  "python-sdk.md": {
+    "chunks": 6,
+    "text": "6621bd80f6400d43",
+    "tokens": "dee10cac042f6479"
+  },
+  "security-policy.pdf": {
+    "chunks": 7,
+    "text": "e1cf77809b4d0863",
+    "tokens": "ed7584e04bff6463"
+  },
+  "storage-engine.md": {
+    "chunks": 5,
+    "text": "2f8a3c10ca68ffa1",
+    "tokens": "58abdc35b994fccd"
+  }
+}

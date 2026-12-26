@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>A: Lab</title>
+<link rel="stylesheet" href="assets/base.css"><link rel="stylesheet" href="assets/a.css">
+<style>.desk { grid-template-columns: 218px minmax(0, 1fr) 420px; } @media (max-width: 1100px) { .desk { grid-template-columns: 1fr; } }</style>
+<script src="assets/data.js"></script><script src="assets/mock.js"></script>
+<div class="desk">
+  <div class="rail">
+    <a class="brand" href="index.html" data-keep><svg viewBox="0 0 28 28" fill="none" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M4 6c7 0 7 8 14 8" stroke="var(--dense)"/><path d="M4 22c7 0 7-8 14-8" stroke="var(--bm25)"/><circle cx="21.5" cy="14" r="3.5" fill="var(--rerank)"/></svg><span>Local RAG Engine</span></a>
+    <nav aria-label="Main"><a href="a-ask.html" data-keep>Ask</a><a href="#">Library</a><a href="a-lab.html" data-keep aria-current="page">Lab</a><a href="#">Settings</a></nav>
+    <div class="foot"><button>Search in: whole library</button><button data-theme-button></button></div>
+  </div>
+  <main class="bench">
+    <h1>Lab</h1>
+    <div class="modes"><a href="#" aria-current="page">Try a search</a><a href="#">Evaluate one strategy</a><a href="#">Benchmark all four</a><a href="#">Test questions</a></div>
+    <div class="query"><input aria-label="Question" value="How do we recover when a whole region fails, and how often is that tested?"><button class="go">Search</button></div>
+    <h2>One passage, four rankings</h2>
+    <p class="note">Each line is a passage. Follow it to see where a strategy finds it. A line that ends was not found.</p>
+    <figure id="compare" style="margin-top:14px"></figure>
+    <div class="faders" id="faders"></div>
+    <p class="note" id="change"></p>
+  </main>
+  <aside class="inspect"><h2 id="name"></h2><p class="note" id="where"></p>
+    <div class="sheet"><div><img alt=""></div></div>
+    <ol class="why" id="why"></ol></aside>
+</div>
+<script>
+  const settings = { denseWeight: 1, bm25Weight: Number(params.get("bm25") ?? 1), k: 60, candidates: 20 };
+  const FADERS = [["denseWeight", "Dense weight", 0, 2, .1], ["bm25Weight", "BM25 weight", 0, 2, .1], ["k", "RRF constant", 1, 120, 1], ["candidates", "Rerank candidates", 5, 36, 1]];
+  const first = rerank(fuse(STAGES.dense.ranking, STAGES.bm25.ranking), 20), firstFused = STAGES.fused.ranking;
+  let active = Number(params.get("source") ?? 160);
+  for (const [name, label, min, max, step] of FADERS) {
+    const output = make("output", {}, String(settings[name])), input = make("input", { type: "range", min, max, step, value: settings[name], id: name });
+    input.oninput = () => { settings[name] = Number(input.value); output.textContent = input.value; draw(); };
+    $("#faders").append(make("div", {}, make("label", { for: name }, label, output), input));
+  }
+  function draw() {
+    const fused = fuse(STAGES.dense.ranking, STAGES.bm25.ranking, settings), last = rerank(fused, settings.candidates);
+    const shown = [...new Set([...last.slice(0, 8), active])], col = (name, color, ranking, x) => ({ name, color, ranking, x, top: 0, visible: 16 });
+    ladders($("#compare"), { width: 720, height: 24 + 17 * 19 + 6, row: 19, neutral: true, labels: true, before: first, keys: shown, active, links: [[0, 1], [1, 2], [2, 3], [0, 2]].slice(0, 3),
+      columns: [col("Dense", COLOR.dense, STAGES.dense.ranking, 60), col("BM25", COLOR.bm25, STAGES.bm25.ranking, 215), col("Hybrid", COLOR.fused, fused, 370), col("Hybrid + reranking", COLOR.reranked, last, 525)],
+      onPick: (key) => { active = key; draw(); } });
+    const moved = last.slice(0, 5).filter((key, i) => first[i] !== key).length;
+    $("#change").textContent = JSON.stringify(settings) === JSON.stringify({ denseWeight: 1, bm25Weight: 1, k: 60, candidates: 20 }) ? "These are the saved settings. Move a slider and the lines follow at once." : `${moved} of the first 5 results changed compared with the saved settings. Fused order: ${fused.slice(0, 5).filter((k, i) => firstFused[i] !== k).length} of 5 changed.`;
+    const p = DATA.passages[active], at = (r) => r.indexOf(active) + 1;
+    $("#name").textContent = p.section; $("#where").textContent = place(active);
+    const box = $(".inspect .sheet"), inner = $("div", box); $$(".mark", box).forEach((m) => m.remove());
+    box.hidden = !p.positions?.rects || p.file !== "disaster-recovery.pdf";
+    if (!box.hidden) { $("img", inner).src = `assets/page-${p.page}.png`; marks(inner, active, "mark on"); box.style.height = "250px"; const move = () => (inner.style.top = `${-Math.max(0, p.positions.rects[0][1] * inner.offsetHeight - 40)}px`); $("img", inner).onload = move; move(); }
+    const rows = [["Dense", at(STAGES.dense.ranking), "searched 30 deep"], ["BM25", at(STAGES.bm25.ranking), "19 passages share a word"], ["Hybrid", at(fused), `the first ${settings.candidates} go to the reranker`], ["Reranked", at(last), `score ${p.rerank}`]];
+    $("#why").replaceChildren(...rows.map(([name, rank, text]) => make("li", {}, make("strong", {}, name), make("span", {}, rank ? `Rank ${rank}, ${text}` : name === "Reranked" ? "Dropped out: not among the candidates" : "Not found"))));
+  }
+  document.fonts.ready.then(draw);
+</script>
+</html>

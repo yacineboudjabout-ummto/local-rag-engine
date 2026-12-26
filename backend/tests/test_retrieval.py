@@ -117,7 +117,7 @@ class Corpus:
         self.models = models
         self.directory = directory
         self.database = Database(directory / "test.db")
-        self.database.create_tables()
+        self.database.prepare()
         self.documents = DocumentRepository(self.database)
         self.chunks = ChunkRepository(self.database)
         self.index = self.open()
@@ -125,6 +125,7 @@ class Corpus:
     def open(self) -> CorpusIndex:
         index = CorpusIndex(self.chunks, self.models, self.directory / "indexes")
         index.open()
+        index.repair()
         return index
 
     def add(self, document_id: str, texts: list[str]) -> None:
@@ -177,6 +178,40 @@ def test_index_repairs_itself(corpus: Corpus) -> None:
     corpus.documents.delete("doc")  # rows gone, vectors still on disk
     corpus.index = corpus.open()
     assert len(corpus.index) == 0
+
+
+def test_a_repair_shows_its_progress_and_what_is_ready_can_be_searched(corpus: Corpus) -> None:
+    """The server has to answer while a large library is embedded again."""
+    corpus.add("other", ["A paragraph about sailing boats."])
+    lost = corpus.chunks.row_ids("doc")
+    corpus.index._vectors.remove(lost)
+    corpus.index._vectors.save()
+
+    index = CorpusIndex(corpus.chunks, corpus.models, corpus.directory / "indexes")
+    index.open()
+    assert index.pending == (0, len(PASSAGES))
+    corpus.index = index
+    assert corpus.search("ships", Strategy.DENSE).hits[0].chunk_id == "other_0"
+
+    seen = []
+    index.repair(batch=2, on_progress=lambda: seen.append(index.pending))
+    assert seen == [(2, 6), (4, 6), None]
+    assert index.pending is None
+    assert corpus.search("vacation", Strategy.DENSE).hits[0].chunk_id == "doc_2"
+
+
+def test_a_document_deleted_during_a_repair_does_not_come_back(corpus: Corpus) -> None:
+    (corpus.directory / "indexes" / "vectors.faiss").unlink()
+    index = CorpusIndex(corpus.chunks, corpus.models, corpus.directory / "indexes")
+    index.open()
+
+    def delete() -> None:
+        row_ids = corpus.chunks.row_ids("doc")
+        corpus.documents.delete("doc")
+        index.forget(row_ids)
+
+    index.repair(batch=2, on_progress=delete)
+    assert len(index) == 0
 
 
 def test_vectors_of_different_models_cannot_be_mixed(corpus: Corpus) -> None:

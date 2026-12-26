@@ -2,7 +2,7 @@
 
 Scoring is ``rank_bm25.BM25Okapi``. That class scores every document in a Python loop for each
 query term, so ``PostingsBM25`` keeps its statistics but looks terms up in an inverted index.
-The scores are identical (see ``tests/test_bm25.py``); only documents that contain a query term
+The scores are identical (see ``tests/test_lexical.py``); only documents that contain a query term
 are touched.
 """
 
@@ -96,12 +96,17 @@ class BM25Index:
         self._model = PostingsBM25([tokens for _, tokens in items]) if items else None
         self._dirty = False
 
-    def search(self, query_tokens: Sequence[str], k: int) -> list[tuple[int, float]]:
-        """Best ``k`` chunks sharing at least one term with the query."""
+    def search(
+        self, query_tokens: Sequence[str], k: int, allowed: Sequence[int] | None = None
+    ) -> list[tuple[int, float]]:
+        """Best ``k`` chunks sharing at least one term with the query, among ``allowed`` if given.
+        How rare a term is always refers to the whole library."""
         self.build()
         if self._model is None or not query_tokens or k <= 0:
             return []
         rows = self._model.matching(query_tokens)
+        if allowed is not None:
+            rows = rows[np.isin(self._ids[rows], np.asarray(allowed, dtype=np.int64))]
         if rows.size == 0:
             return []
         scores = self._model.get_scores(query_tokens)[rows]

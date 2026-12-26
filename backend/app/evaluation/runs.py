@@ -17,10 +17,17 @@ from app.core.errors import AppError, ConflictError, NotFoundError
 from app.core.settings_store import SettingsStore
 from app.database.repositories import RunRepository
 from app.database.tables import RunRow, utcnow
+from app.evaluation.comparison import compare_runs
 from app.evaluation.dataset import DatasetCatalog, LoadedDataset
 from app.evaluation.runner import EvaluationRunner
 from app.models.retrieval import Strategy
-from app.models.runs import DatasetInfo, RunDetail, RunSummary
+from app.models.runs import (
+    DatasetInfo,
+    RunComparison,
+    RunComparisonRequest,
+    RunDetail,
+    RunSummary,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -170,7 +177,22 @@ class RunService:
     def datasets(self) -> list[DatasetInfo]:
         infos = []
         for key in self._catalog.available():
-            dataset = self._catalog.load(key).dataset
+            try:
+                dataset = self._catalog.load(key).dataset
+            except AppError as error:  # one bad file must not hide the good ones
+                infos.append(
+                    DatasetInfo(
+                        key=key,
+                        name=key,
+                        version="",
+                        description="",
+                        documents=0,
+                        questions=0,
+                        categories={},
+                        problem=error.message,
+                    )
+                )
+                continue
             infos.append(
                 DatasetInfo(
                     key=key,
@@ -180,9 +202,14 @@ class RunService:
                     documents=len(dataset.documents),
                     questions=len(dataset.questions),
                     categories=dict(Counter(q.category for q in dataset.questions)),
+                    editable=self._catalog.is_own(key),
                 )
             )
         return infos
+
+    def compare(self, kind: RunKind, request: RunComparisonRequest) -> RunComparison:
+        before, after = self.get(request.before, kind), self.get(request.after, kind)
+        return compare_runs(before, after, request.strategy)
 
     @staticmethod
     def _summary(row: RunRow) -> RunSummary:

@@ -9,11 +9,11 @@ PY := $(VENV)/bin/python
 # NVIDIA driver is present. Override with: make install TORCH_INDEX=https://...
 TORCH_INDEX ?= $(shell command -v nvidia-smi >/dev/null 2>&1 && echo https://pypi.org/simple || echo https://download.pytorch.org/whl/cpu)
 
-.PHONY: help install install-backend install-frontend setup dev backend frontend build examples \
-        test test-backend test-frontend lint format types benchmark evaluate clean reset-data
+.PHONY: help install install-backend install-frontend setup start dev backup restore media backend frontend build examples \
+        test test-backend test-frontend e2e lint lint-backend lint-frontend format types benchmark evaluate clean reset-data
 
 help: ## Show this list
-	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  make %-14s %s\n", $$1, $$2}'
+	@grep -E '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  make %-14s %s\n", $$1, $$2}'
 
 install: install-backend install-frontend setup ## Install everything and download the models
 
@@ -33,8 +33,18 @@ setup: ## Create the database and indexes, download the models
 	@test -f .env || cp .env.example .env
 	cd backend && .venv/bin/python scripts/setup.py
 
-dev: ## Start backend and frontend together
-	@scripts/dev.sh
+start: ## Start the application for daily use
+	@scripts/run.sh start
+
+dev: ## Start it for development, with reloading in the browser
+	@scripts/run.sh dev
+
+backup: ## Save the library to one file, e.g. make backup FILE=/media/usb/library.zip
+	@$(PY) backend/scripts/backup.py create $(if $(FILE),"$(abspath $(FILE))")
+
+restore: ## Bring a library back, e.g. make restore FILE=library.zip
+	@test -n "$(FILE)" || { echo "Say which file: make restore FILE=library.zip"; exit 1; }
+	@$(PY) backend/scripts/backup.py restore "$(abspath $(FILE))"
 
 backend: ## Start only the API on port 8000
 	@cd backend && exec .venv/bin/python -m app.main
@@ -58,10 +68,21 @@ test-backend:
 test-frontend:
 	@cd frontend && npm test --silent
 
-lint: ## Check style and types of both parts
+e2e: ## Test the main flow in a browser, on a temporary library
+	@cd frontend && npm run --silent e2e
+
+media: ## Record the pictures of the README again
+	cd frontend && npx playwright test --config playwright.media.config.ts
+	@$(PY) scripts/make_gifs.py
+
+lint: lint-backend lint-frontend ## Check style and types of both parts
+
+lint-backend:
 	$(VENV)/bin/ruff check backend scripts
 	$(VENV)/bin/ruff format --check backend scripts
 	cd backend && .venv/bin/mypy app
+
+lint-frontend:
 	cd frontend && npm run --silent lint && npm run --silent typecheck
 
 format: ## Format the Python code
@@ -79,7 +100,7 @@ evaluate: ## Evaluate one strategy, e.g. make evaluate ARGS="--strategy dense"
 	@cd backend && .venv/bin/python scripts/run_evaluation.py $(ARGS)
 
 clean: ## Remove caches and build output, never your documents
-	rm -rf frontend/.next frontend/*.tsbuildinfo backend/*.egg-info backend/build
+	rm -rf frontend/.next frontend/.next-e2e frontend/test-results frontend/playwright-report frontend/*.tsbuildinfo backend/*.egg-info backend/build
 	rm -rf backend/.pytest_cache backend/.ruff_cache backend/.mypy_cache .ruff_cache backend/.coverage
 	find backend scripts -name __pycache__ -type d -not -path '*/.venv/*' -prune -exec rm -rf {} +
 

@@ -1,5 +1,6 @@
 """Prompt building, citation checking, faithfulness parsing and LLM providers."""
 
+import hashlib
 import json
 
 import httpx
@@ -15,22 +16,26 @@ from app.evaluation.faithfulness import (
 from app.generation.citations import CitationFilter
 from app.generation.context import (
     INSUFFICIENT_ANSWER,
+    SYSTEM_PROMPT,
     Source,
     build_prompt,
     estimate_tokens,
     is_answerable,
     is_refusal,
+    refusal_in,
 )
 from app.generation.providers.base import GenerationOptions
 from app.generation.providers.ollama import OllamaProvider
 from app.generation.providers.openai_compatible import OpenAICompatibleProvider
 from app.models.chat import ChatTurn
 from app.models.retrieval import HitScores, SearchHit
+from app.reranking.relevance import relevance_limit
 from tests.conftest import FakeLLM
 
 
 def hit(rank: int, text: str = "Some passage.", page: int | None = None) -> SearchHit:
     return SearchHit(
+        key=rank,
         rank=rank,
         score=1.0,
         chunk_id=f"c{rank}",
@@ -71,6 +76,26 @@ def run_filter(text: str, size: int) -> tuple[str, CitationFilter]:
         ("Cut off [Source 1, Pa", "Cut off", [], 1),
         ("An open [ bracket\nstays.", "An open [ bracket\nstays.", [], 0),
         ("Twice [Source 2] and [Source 2].", "Twice [Source 2] and [Source 2].", [2], 0),
+        (
+            "Range [Source 1-3].",
+            "Range [Source 1, Page 4][Source 2][Source 3, Page 12].",
+            [1, 2, 3],
+            0,
+        ),
+        ("Bare range [1–2].", "Bare range [Source 1, Page 4][Source 2].", [1, 2], 0),
+        ("Past the end [2-5].", "Past the end [Source 2][Source 3, Page 12].", [2, 3], 2),
+        ("A pattern [0-9] stays.", "A pattern [0-9] stays.", [], 0),
+        ("Wide brackets 【1】.", "Wide brackets [Source 1, Page 4].", [1], 0),
+        ("Round (Source 2).", "Round [Source 2].", [2], 0),
+        ("Round (Source 9).", "Round.", [], 1),
+        ("Round (sourced locally) stays.", "Round (sourced locally) stays.", [], 0),
+        ("German [Quelle 1, Seite 9].", "German [Source 1, Page 4].", [1], 0),
+        ("Arabic [المصدر ٢].", "Arabic [Source 2].", [2], 0),
+        ("Page first [Page 2, Source 1].", "Page first [Source 1, Page 4].", [1], 0),
+        ("Nested [Source 1 (page 2)].", "Nested [Source 1, Page 4].", [1], 0),
+        ("Both (see [2]).", "Both (see [Source 2]).", [2], 0),
+        ("Marked 【1†L3-L5】.", "Marked [Source 1, Page 4].", [1], 0),
+        ("Joined [Source 1 and 2].", "Joined [Source 1, Page 4][Source 2].", [1, 2], 0),
     ],
 )
 def test_citations(size: int, text: str, expected: str, cited: list[int], removed: int) -> None:
@@ -85,6 +110,11 @@ def test_text_is_not_held_back_longer_than_needed() -> None:
     assert citations.feed("Hello") == "Hello"
     assert citations.feed(" [Sour") == ""
     assert citations.feed("ce 1]") == " [Source 1, Page 4]"
+
+
+def test_round_brackets_do_not_delay_ordinary_text() -> None:
+    citations = CitationFilter(SOURCES)
+    assert citations.feed("Keys (all") == "Keys (all"
 
 
 # ------------------------------------------------------------------ prompt
@@ -138,12 +168,87 @@ def test_refusals_are_recognised(answer: str, expected: bool) -> None:
     assert is_refusal(answer) is expected
 
 
+@pytest.mark.parametrize(
+    ("question", "language"),
+    [("Combien de temps faut-il ?", "fr"), ("كم مدة الاحتفاظ بالبيانات؟", "ar"), ("Why?", "en")],
+)
+def test_the_model_is_given_a_refusal_in_the_language_of_the_question(
+    question: str, language: str
+) -> None:
+    sentence = refusal_in(language)
+    prompt = build_prompt(question, [hit(1)], context_window=4096, max_tokens=512)
+    assert sentence in prompt.messages[0]["content"]
+    assert prompt.refusal == sentence
+    assert is_refusal(sentence)
+    assert is_refusal(f"{sentence} [Source 1]")
+
+
+def test_the_english_prompt_is_unchanged() -> None:
+    """It was tuned with a real 1B model. Change it only together with such a test."""
+    assert hashlib.sha256(SYSTEM_PROMPT.encode()).hexdigest()[:16] == "5ad07927cdba73ac"
+    prompt = build_prompt("Why is it slow?", [hit(1)], context_window=4096, max_tokens=512)
+    assert prompt.messages[0]["content"] == SYSTEM_PROMPT
+
+
+@pytest.mark.parametrize(
+    ("model", "saved", "language", "expected"),
+    [
+        ("cross-encoder/ms-marco-MiniLM-L6-v2", None, "en", -10.5),
+        ("cross-encoder/ms-marco-MiniLM-L6-v2", None, None, -10.5),
+        ("cross-encoder/ms-marco-MiniLM-L6-v2", None, "fr", None),  # it only knows English
+        ("some/other-reranker", None, "en", None),  # no measurement, so no limit
+        ("some/other-reranker", 0.2, "fr", 0.2),  # the user's own number always counts
+    ],
+)
+def test_the_relevance_limit_belongs_to_the_reranker(
+    model: str, saved: float | None, language: str | None, expected: float | None
+) -> None:
+    assert relevance_limit(model, saved, language) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "at_least"),
+    [
+        # Tokens per character of common LLM tokenizers, rounded up.
+        ("The gateway answers in time. " * 40, 1 / 4),
+        ("توقفت الخدمة بسبب انقطاع الشبكة. " * 40, 1 / 2),
+        ("Сервер остановлен из-за сбоя сети. " * 40, 1 / 3),
+        ("服务因网络中断而停止。" * 40, 1),
+    ],
+)
+def test_token_estimate_depends_on_the_script(text: str, at_least: float) -> None:
+    assert estimate_tokens(text) >= len(text) * at_least
+
+
+def test_an_arabic_passage_is_shortened_to_what_really_fits() -> None:
+    text = "يجب إيقاف الخدمة قبل التحديث والتأكد من اكتمال النسخ الاحتياطي. " * 400
+    prompt = build_prompt("سؤال", [hit(1, text)], context_window=4096, max_tokens=768)
+    assert 0 < len(prompt.context) / 2 <= 4096 - 768
+
+
 def test_prompt_fits_the_context_window() -> None:
     hits = [hit(n, "word " * 400) for n in range(1, 20)]
     prompt = build_prompt("Why?", hits, context_window=2048, max_tokens=512)
     used = sum(estimate_tokens(m["content"]) for m in prompt.messages)
     assert 0 < len(prompt.sources) < 19
     assert used + 512 <= 2048
+
+
+def test_a_passage_that_adds_nothing_does_not_take_space() -> None:
+    """Two versions of a document are often in one library."""
+    text = "The gateway accepts at most 20 requests per second and answers with GW-429 after that."
+    hits = [
+        hit(1, f"{text} Clients should wait and retry."),
+        hit(2, text),
+        hit(3, text.replace("20", "25")),
+        hit(4, text.replace("accepts", "never accepts")),
+    ]
+    prompt = build_prompt("Limit?", hits, context_window=4096, max_tokens=256)
+    # A different number or an additional word may be the whole point, so these stay.
+    assert [source.hit.chunk_id for source in prompt.sources] == [
+        hits[0].chunk_id, hits[2].chunk_id, hits[3].chunk_id,
+    ]  # fmt: skip
+    assert [source.number for source in prompt.sources] == [1, 2, 3]
 
 
 def test_one_long_passage_is_shortened_instead_of_dropped() -> None:
@@ -172,7 +277,9 @@ def test_declined_questions_are_left_out_of_the_history() -> None:
     ]
     prompt = build_prompt("Next?", [hit(1)], context_window=4096, max_tokens=256, history=history)
     past = [m["content"] for m in prompt.messages[1:-1]]
-    assert past == ["answered", "It is 20 [Source 1]."]
+    # The old label is gone: number 1 is a different passage now, and a repeated one would pass
+    # the citation check.
+    assert past == ["answered", "It is 20."]
 
 
 # ------------------------------------------------------------ faithfulness

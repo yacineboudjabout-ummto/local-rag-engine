@@ -35,8 +35,15 @@ class VectorStore(Protocol):
 
     def remove(self, ids: Sequence[int]) -> int: ...
 
-    def search(self, vector: Vectors, k: int) -> list[tuple[int, float]]:
-        """The ``k`` nearest ids with their similarity, best first."""
+    def search(
+        self, vector: Vectors, k: int, allowed: Sequence[int] | None = None
+    ) -> list[tuple[int, float]]:
+        """The ``k`` nearest ids with their similarity, best first. With ``allowed``, the nearest
+        among these ids; filtering afterwards could leave nothing."""
+        ...
+
+    def get(self, ids: Sequence[int]) -> Vectors:
+        """Stored vectors in the order of ``ids``, all of which must exist."""
         ...
 
     def save(self) -> None: ...

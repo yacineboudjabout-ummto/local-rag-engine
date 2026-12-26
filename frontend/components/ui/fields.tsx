@@ -1,10 +1,11 @@
 "use client";
 
-import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
+import { useId, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
+import { useT } from "@/components/providers/i18n";
 
 /** Without a width or height, for controls that size themselves. */
 export const controlLook =
-  "rounded-md border border-line-strong bg-plane px-2.5 text-ink placeholder:text-ink-2 disabled:opacity-50";
+  "rounded-md border border-line-strong bg-desk px-2.5 text-ink placeholder:text-ink-2 disabled:opacity-50";
 const controlClass = `${controlLook} h-9 w-full text-sm`;
 
 interface FieldProps {
@@ -58,20 +59,10 @@ interface NumberFieldProps {
 }
 
 export function NumberField({ label, hint, value, onChange, min, max, step = 1 }: NumberFieldProps) {
+  const t = useT();
   const valid = Number.isFinite(value) && value >= min && value <= max;
   return (
-    <Field
-      label={label}
-      hint={
-        valid ? (
-          hint
-        ) : (
-          <span className="text-bad">
-            Enter a number from {min} to {max}.
-          </span>
-        )
-      }
-    >
+    <Field label={label} hint={valid ? hint : <span className="text-bad">{t("settings.range", { min, max })}</span>}>
       {(ids) => (
         <input
           {...ids}
@@ -89,10 +80,69 @@ export function NumberField({ label, hint, value, onChange, min, max, step = 1 }
   );
 }
 
+interface OptionalNumberFieldProps extends Omit<NumberFieldProps, "value" | "onChange"> {
+  value: number | null;
+  onChange: (value: number | null) => void;
+  /** What an empty field means. */
+  empty: string;
+}
+
+export function OptionalNumberField({ value, onChange, empty, label, hint, min, max, step }: OptionalNumberFieldProps) {
+  return (
+    <Field label={label} hint={hint}>
+      {(ids) => (
+        <input
+          {...ids}
+          type="number"
+          className={controlClass}
+          placeholder={empty}
+          value={value ?? ""}
+          min={min}
+          max={max}
+          step={step}
+          onChange={(event) => {
+            const number = event.target.valueAsNumber;
+            onChange(Number.isFinite(number) ? number : null);
+          }}
+        />
+      )}
+    </Field>
+  );
+}
+
+const parseNumbers = (text: string) =>
+  text
+    .split(/[,;\s]+/)
+    .map((part) => Number.parseInt(part, 10))
+    .filter(Number.isFinite);
+
+interface NumberListFieldProps {
+  label: string;
+  hint?: ReactNode;
+  value: number[];
+  onChange: (value: number[]) => void;
+}
+
+/** Keeps what was typed, such as a trailing comma, for as long as it means the current value. */
+export function NumberListField({ value, onChange, ...rest }: NumberListFieldProps) {
+  const [text, setText] = useState(value.join(", "));
+  const current = parseNumbers(text).join() === value.join();
+  return (
+    <TextField
+      {...rest}
+      value={current ? text : value.join(", ")}
+      onChange={(next) => {
+        setText(next);
+        onChange(parseNumbers(next));
+      }}
+    />
+  );
+}
+
 interface SelectFieldProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, "onChange"> {
   label: string;
   hint?: ReactNode;
-  options: { value: string; label: string }[];
+  options: { value: string; label: string; disabled?: boolean }[];
   onChange: (value: string) => void;
 }
 
@@ -102,7 +152,7 @@ export function SelectField({ label, hint, options, onChange, ...rest }: SelectF
       {(ids) => (
         <select {...ids} className={controlClass} onChange={(event) => onChange(event.target.value)} {...rest}>
           {options.map((option) => (
-            <option key={option.value} value={option.value}>
+            <option key={option.value} value={option.value} disabled={option.disabled}>
               {option.label}
             </option>
           ))}

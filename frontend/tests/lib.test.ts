@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { applyEvent, toHistory, type Exchange } from "@/hooks/use-chat";
+import { applyEvent, newExchange, toHistory } from "@/hooks/use-conversation";
 import { api, ApiError } from "@/lib/api";
 import { citedNumber, linkCitations } from "@/lib/citations";
-import { formatBytes, formatDelta, formatMs, metricLabel, plural, shortModel } from "@/lib/format";
-import { layoutRankFlow, SOURCE_ROWS } from "@/lib/rank-flow";
+import { translator } from "@/lib/i18n";
+import { formatBytes, formatDelta, formatMs, metricLabel, shortModel } from "@/lib/format";
 import { readEvents } from "@/lib/sse";
 import type { ChatEvent } from "@/types";
-import { errorResponse, makeHit, sse, streamOf, stubApi } from "./helpers";
+import { errorResponse, sse, streamOf, stubApi } from "./helpers";
 
 describe("readEvents", () => {
   it.each([1, 7, 1000])("reassembles events from pieces of %i bytes", async (size) => {
@@ -61,9 +61,7 @@ describe("citations", () => {
 });
 
 describe("chat state", () => {
-  const start: Exchange = {
-    id: "1", question: "Q", strategy: "dense", status: "searching", answer: "", sources: [], retrievalMs: null, done: null, error: null,
-  }; // prettier-ignore
+  const start = newExchange("1", "Q", "dense");
   const done: ChatEvent = {
     type: "done", answer: "Hello.", cited_sources: [], removed_citations: 0, insufficient_context: false, model: "m", first_token_ms: 1, generation_ms: 2, total_ms: 3,
   }; // prettier-ignore
@@ -87,20 +85,6 @@ describe("chat state", () => {
   });
 });
 
-describe("rank flow layout", () => {
-  it("places ranks in order and gathers distant ones in a last slot", () => {
-    const hits = [makeHit(1), makeHit(2, { scores: { ...makeHit(2).scores, dense_rank: 28, bm25_rank: null } })];
-    const { paths, height } = layoutRankFlow(hits);
-    expect(paths[0]?.dense?.beyond).toBe(false);
-    expect(paths[1]?.dense).toMatchObject({ rank: 28, beyond: true });
-    expect(paths[1]?.bm25).toBeNull();
-    expect(paths[0]!.final.y).toBeLessThan(paths[1]!.final.y);
-    const oneFurther = layoutRankFlow([makeHit(1, { scores: { ...makeHit(1).scores, dense_rank: SOURCE_ROWS + 1 } })]);
-    expect(oneFurther.paths[0]?.dense?.y).toBe(paths[1]?.dense?.y);
-    for (const path of paths) expect(path.final.y).toBeLessThan(height);
-  });
-});
-
 describe("formatting", () => {
   it("formats", () => {
     expect([formatMs(0.123), formatMs(12.34), formatMs(345.6), formatMs(2345), formatMs(61_000)]).toEqual([
@@ -108,12 +92,13 @@ describe("formatting", () => {
     ]); // prettier-ignore
     expect([formatBytes(12), formatBytes(2048), formatBytes(50 * 1024 ** 2)]).toEqual(["12 B", "2.0 KB", "50 MB"]);
     expect([formatDelta(0.05), formatDelta(-0.05), formatDelta(0)]).toEqual(["+0.050", "−0.050", "±0.000"]);
-    expect([metricLabel("recall@5"), metricLabel("mrr"), metricLabel("hit_rate@1")]).toEqual([
+    expect(["recall@5", "mrr", "ndcg@10", "hit_rate@1"].map((name) => metricLabel(name, translator("en")))).toEqual([
       "Recall@5",
       "MRR@10",
+      "NDCG@10",
       "Hit rate@1",
     ]);
-    expect([plural(1, "pass", "passes"), plural(1200, "chunk")]).toEqual(["1 pass", "1,200 chunks"]);
+    expect(metricLabel("recall@5", translator("fr"))).toBe("Rappel@5");
     expect(shortModel("BAAI/bge-small")).toBe("bge-small");
   });
 });

@@ -1,20 +1,52 @@
 "use client";
 
-import { useState } from "react";
-import { ParamsForm, paramsValid } from "@/components/playground/params-form";
+import Link from "next/link";
+import { useState, type ReactNode } from "react";
+import { useConversations } from "@/components/ask/conversations";
+import { useT } from "@/components/providers/i18n";
+import { Preferences } from "@/components/shell/preferences";
 import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 import { ErrorNotice, Loading, Notice } from "@/components/ui/feedback";
-import { CheckField, NumberField, SelectField, TextField } from "@/components/ui/fields";
-import { PageHeader, Panel } from "@/components/ui/layout";
+import { CheckField, NumberField, NumberListField, TextField } from "@/components/ui/fields";
 import { StrategyPicker } from "@/components/ui/strategy";
 import { useAction } from "@/hooks/use-action";
 import { useResource } from "@/hooks/use-resource";
 import { api } from "@/lib/api";
-import { plural, shortModel } from "@/lib/format";
-import type { LlmCheck, RetrievalParams, Settings as SettingsData, SettingsSection, SettingsUpdate } from "@/types";
+import { shortModel } from "@/lib/format";
+import type { MessageKey } from "@/lib/i18n";
+import {
+  changesOf,
+  LANGUAGES,
+  LANGUAGES_NAMES,
+  languagesOf,
+  type LanguagesName,
+  PRESETS,
+  PRESET_NAMES,
+  presetOf,
+} from "@/lib/presets";
+import type { RetrievalParams, Settings as SettingsData, SettingsSection, SettingsUpdate, Strategy } from "@/types";
+import { LanguageModel } from "./language-model";
 
 const SECTIONS: SettingsSection[] = ["embedding", "reranker", "chunking", "retrieval", "llm", "evaluation"];
-const DEFAULT_URLS = { none: "", ollama: "http://127.0.0.1:11434", openai: "http://127.0.0.1:8080/v1" };
+const SECTION_NAMES: Record<string, MessageKey> = {
+  embedding: "settings.embedding",
+  reranker: "settings.reranker",
+  chunking: "settings.documents",
+  retrieval: "settings.searching",
+  llm: "settings.answers",
+  evaluation: "settings.measuring",
+  privacy: "settings.privacy",
+};
+const LIMITS: { key: keyof RetrievalParams; min: number; max: number; step?: number }[] = [
+  { key: "final_top_k", min: 1, max: 100 },
+  { key: "rerank_candidates", min: 1, max: 200 },
+  { key: "dense_weight", min: 0, max: 10, step: 0.1 },
+  { key: "bm25_weight", min: 0, max: 10, step: 0.1 },
+  { key: "rrf_k", min: 1, max: 1000 },
+  { key: "dense_top_k", min: 1, max: 500 },
+  { key: "bm25_top_k", min: 1, max: 500 },
+];
 
 /** Only the sections that differ, so two open tabs do not overwrite each other's changes. */
 export function changedSections(saved: SettingsData, draft: SettingsData, apiKey: string | null): SettingsUpdate {
@@ -28,24 +60,172 @@ export function changedSections(saved: SettingsData, draft: SettingsData, apiKey
   return change;
 }
 
-function CheckResult({ check }: { check: LlmCheck }) {
-  if (check.reachable && check.model_available) return <Notice tone="good">Connected. The model is available.</Notice>;
+function isValid(draft: SettingsData): boolean {
+  const { retrieval, chunking, llm, evaluation } = draft;
   return (
-    <Notice tone={check.reachable ? "warn" : "bad"}>
-      {check.message}
-      {check.models.length > 0 && <span className="block text-ink-2">Available: {check.models.join(", ")}</span>}
-    </Notice>
+    LIMITS.every(({ key, min, max }) => retrieval[key] >= min && retrieval[key] <= max) &&
+    retrieval.dense_weight + retrieval.bm25_weight > 0 &&
+    chunking.chunk_size >= 40 &&
+    chunking.chunk_overlap >= 0 &&
+    chunking.chunk_overlap <= chunking.chunk_size / 2 &&
+    llm.max_tokens < llm.context_window &&
+    evaluation.k_values.length > 0
+  );
+}
+
+function Section({ title, text, children }: { title: string; text?: string; children: ReactNode }) {
+  return (
+    <section className="border-t border-line-strong py-7">
+      <h2 className="text-lg font-bold">{title}</h2>
+      {text && <p className="mt-0.5 max-w-xl text-sm text-ink-2">{text}</p>}
+      <div className="mt-4">{children}</div>
+    </section>
+  );
+}
+
+function Advanced({ children }: { children: ReactNode }) {
+  const t = useT();
+  return (
+    <details>
+      <summary className="w-fit text-sm font-medium">{t("settings.advanced")}</summary>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">{children}</div>
+    </details>
+  );
+}
+
+function Presets({
+  retrieval,
+  onChange,
+}: {
+  retrieval: SettingsData["retrieval"];
+  onChange: (values: Partial<SettingsData["retrieval"]>) => void;
+}) {
+  const t = useT();
+  const current = presetOf(retrieval);
+  const show = (key: string, value: string | number) =>
+    key === "strategy" ? t(`strategy.${value as Strategy}`) : value;
+  return (
+    <fieldset>
+      <legend className="sr-only">{t("settings.searching")}</legend>
+      {PRESET_NAMES.map((name) => {
+        const changes = changesOf(name, retrieval);
+        const list = changes
+          .map(
+            ({ key, from, to }) =>
+              `${t(key === "strategy" ? "runs.strategy" : `bench.${key}`)} ${show(key, from)} › ${show(key, to)}`,
+          )
+          .join("; ");
+        return (
+          <label key={name} className="flex cursor-pointer gap-3 py-1.5">
+            <input
+              type="radio"
+              name="preset"
+              className="mt-1 size-4 shrink-0 accent-ink"
+              checked={current === name}
+              onChange={() => onChange(PRESETS[name])}
+            />
+            <span>
+              <span className="block font-medium">{t(`settings.${name}`)}</span>
+              <span className="block text-sm text-ink-2">
+                {t(`settings.${name}Text`)} {list && <span className="block">{t("settings.changes", { list })}</span>}
+              </span>
+            </span>
+          </label>
+        );
+      })}
+      {current === null && <p className="ms-7 pt-1 text-sm font-medium">{t("settings.custom")}</p>}
+    </fieldset>
+  );
+}
+
+function Languages({ draft, onChange }: { draft: SettingsData; onChange: (name: LanguagesName) => void }) {
+  const t = useT();
+  const current = languagesOf(draft);
+  return (
+    <fieldset id="languages">
+      <legend className="mb-1 font-medium">{t("settings.languages")}</legend>
+      {current !== "several" && draft.unsuited_documents > 0 && (
+        <div className="my-2">
+          <Notice tone="warn">{t("settings.unsuited", { count: draft.unsuited_documents })}</Notice>
+        </div>
+      )}
+      {LANGUAGES_NAMES.map((name) => (
+        <label key={name} className="flex cursor-pointer gap-3 py-1.5">
+          <input
+            type="radio"
+            name="languages"
+            className="mt-1 size-4 shrink-0 accent-ink"
+            checked={current === name}
+            onChange={() => onChange(name)}
+          />
+          <span>
+            <span className="block font-medium">{t(`settings.${name}`)}</span>
+            <span className="block text-sm text-ink-2">{t(`settings.${name}Text`)}</span>
+          </span>
+        </label>
+      ))}
+      {current === null && <p className="ms-7 pt-1 text-sm font-medium">{t("settings.ownModels")}</p>}
+    </fieldset>
+  );
+}
+
+function Privacy({ initial }: { initial: boolean | null }) {
+  const t = useT();
+  const { keep, setKeep, reload } = useConversations();
+  const save = useAction(api.saveSettings);
+  const remove = useAction(api.deleteAllConversations);
+  const [asking, setAsking] = useState(false);
+  const [deleted, setDeleted] = useState<number | null>(null);
+  return (
+    <div className="space-y-4">
+      <CheckField
+        label={t("settings.keep")}
+        hint={t("consent.text")}
+        checked={keep ?? initial ?? false}
+        onChange={async (value) => {
+          if (await save.run({ privacy: { store_conversations: value } })) setKeep(value);
+        }}
+      />
+      <Button variant="danger" onClick={() => setAsking(true)}>
+        {t("settings.deleteAll")}
+      </Button>
+      {deleted !== null && <Notice tone="good">{t("settings.deletedAll", { count: deleted })}</Notice>}
+      <ErrorNotice error={save.error} />
+      <Dialog open={asking} title={t("settings.deleteAllTitle")} onClose={() => setAsking(false)}>
+        <p className="text-sm">{t("settings.deleteAllText")}</p>
+        <div className="mt-3">
+          <ErrorNotice error={remove.error} />
+        </div>
+        <div className="mt-5 flex justify-end gap-2">
+          <Button onClick={() => setAsking(false)}>{t("common.cancel")}</Button>
+          <Button
+            variant="danger"
+            pending={remove.pending}
+            onClick={async () => {
+              const result = await remove.run();
+              if (!result) return;
+              setDeleted(result.conversations);
+              reload();
+              setAsking(false);
+            }}
+          >
+            {t("settings.deleteAll")}
+          </Button>
+        </div>
+      </Dialog>
+    </div>
   );
 }
 
 function SettingsForm({ initial }: { initial: SettingsData }) {
+  const t = useT();
   const [saved, setSaved] = useState(initial);
   const [draft, setDraft] = useState(initial);
   const [apiKey, setApiKey] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [check, setCheck] = useState<LlmCheck | null>(null);
+  const [notice, setNotice] = useState<MessageKey | null>(null);
+  /** Fields that keep what was typed start again after "Discard". */
+  const [round, setRound] = useState(0);
   const save = useAction(api.saveSettings);
-  const test = useAction(api.checkLlm);
   const rebuild = useAction(api.rebuildIndex);
 
   const set = <S extends SettingsSection>(section: S, values: Partial<SettingsData[S]>) => {
@@ -54,312 +234,226 @@ function SettingsForm({ initial }: { initial: SettingsData }) {
   };
   const change = changedSections(saved, draft, apiKey);
   const dirty = Object.keys(change).length > 0;
-  const { strategy, ...params } = draft.retrieval;
-  const valid = paramsValid(params) && draft.chunking.chunk_overlap <= draft.chunking.chunk_size / 2;
-
-  const submit = async (): Promise<boolean> => {
+  const valid = isValid(draft);
+  const submit = async () => {
     const result = await save.run(change);
-    if (!result) return false;
+    if (!result) return;
     setSaved(result);
     setDraft(result);
     setApiKey(null);
-    setNotice("Settings saved.");
-    return true;
+    setNotice("settings.saved");
   };
-  const testConnection = async () => {
-    setCheck(null);
-    if (dirty && !(await submit())) return;
-    setCheck((await test.run()) ?? null);
-  };
-  const usesLlm = draft.llm.provider !== "none";
-  const chunkingChanged = JSON.stringify(saved.chunking) !== JSON.stringify(initial.chunking);
 
   return (
     <form
-      className="space-y-4"
+      className="pb-24"
       onSubmit={(event) => {
         event.preventDefault();
-        void submit();
+        if (dirty && valid) void submit();
       }}
     >
-      <Panel
-        title="Language model"
-        description="Writes the answers in chat and judges them in evaluations. Search works without one."
-      >
-        <div className="grid gap-4 sm:grid-cols-2">
-          <SelectField
-            label="Provider"
-            value={draft.llm.provider}
-            options={[
-              { value: "none", label: "None" },
-              { value: "ollama", label: "Ollama" },
-              { value: "openai", label: "OpenAI-compatible server" },
-            ]}
-            onChange={(value) => {
-              const provider = value as SettingsData["llm"]["provider"];
-              const untouched = Object.values(DEFAULT_URLS).includes(draft.llm.base_url);
-              set("llm", {
-                provider,
-                ...(untouched && provider !== "none" ? { base_url: DEFAULT_URLS[provider] } : {}),
-              });
-            }}
-          />
-          {usesLlm && (
-            <>
-              <TextField
-                label="Model"
-                value={draft.llm.model}
-                placeholder={
-                  draft.llm.provider === "ollama" ? "for example llama3.2:3b" : "Name as the server lists it"
-                }
-                onChange={(model) => set("llm", { model })}
-              />
-              <TextField
-                label="Address"
-                type="url"
-                value={draft.llm.base_url}
-                hint={
-                  draft.llm.provider === "openai"
-                    ? "Usually ends in /v1. Questions and passages are sent there."
-                    : "Where Ollama is running"
-                }
-                onChange={(base_url) => set("llm", { base_url })}
-              />
-              {draft.llm.provider === "openai" && (
-                <TextField
-                  label="API key"
-                  type="password"
-                  autoComplete="off"
-                  value={apiKey ?? ""}
-                  placeholder={saved.llm_api_key_set ? "A key is saved" : "Not needed for most local servers"}
-                  hint={
-                    saved.llm_api_key_set ? (
-                      <button type="button" className="underline underline-offset-4" onClick={() => setApiKey("")}>
-                        {apiKey === "" ? "The saved key will be removed" : "Remove the saved key"}
-                      </button>
-                    ) : (
-                      "Stored on this computer and never shown again"
-                    )
-                  }
-                  onChange={(value) => setApiKey(value || null)}
-                />
-              )}
-              <NumberField
-                label="Temperature"
-                hint="Low values stay closer to the sources"
-                value={draft.llm.temperature}
-                min={0}
-                max={2}
-                step={0.1}
-                onChange={(temperature) => set("llm", { temperature })}
-              />
-              <NumberField
-                label="Longest answer"
-                hint="In tokens"
-                value={draft.llm.max_tokens}
-                min={16}
-                max={16384}
-                onChange={(max_tokens) => set("llm", { max_tokens })}
-              />
-              <NumberField
-                label="Context window"
-                hint="In tokens. Limits how many passages fit into the prompt"
-                value={draft.llm.context_window}
-                min={512}
-                max={1000000}
-                onChange={(context_window) => set("llm", { context_window })}
-              />
-              <NumberField
-                label="Timeout"
-                hint="In seconds"
-                value={draft.llm.timeout_seconds}
-                min={5}
-                max={3600}
-                onChange={(timeout_seconds) => set("llm", { timeout_seconds })}
-              />
-              <NumberField
-                label="Relevance limit"
-                hint="With reranking, questions whose best passage scores lower are declined without asking the model"
-                value={draft.llm.min_relevance}
-                min={-100}
-                max={100}
-                step={0.5}
-                onChange={(min_relevance) => set("llm", { min_relevance })}
-              />
-              <CheckField
-                label="Stream answers"
-                hint="Show text while it is being written"
-                checked={draft.llm.stream}
-                onChange={(stream) => set("llm", { stream })}
-              />
-            </>
-          )}
+      {saved.reset_sections.map((section) => (
+        <div key={section} className="mb-4">
+          <Notice tone="warn">
+            {t("settings.reset", { section: SECTION_NAMES[section] ? t(SECTION_NAMES[section]) : section })}
+          </Notice>
         </div>
-        {usesLlm && (
-          <div className="mt-5 space-y-3">
-            <Button pending={test.pending} onClick={testConnection}>
-              {dirty ? "Save and test connection" : "Test connection"}
-            </Button>
-            <ErrorNotice error={test.error} />
-            {check && <CheckResult check={check} />}
-          </div>
-        )}
-      </Panel>
+      ))}
+      <Section title={t("settings.answers")} text={t("settings.answersText")}>
+        <LanguageModel
+          key={round}
+          llm={draft.llm}
+          hasKey={saved.llm_api_key_set}
+          apiKey={apiKey}
+          onChange={(values) => set("llm", values)}
+          onKey={setApiKey}
+          advanced={(children) => <Advanced>{children}</Advanced>}
+        />
+      </Section>
 
-      <Panel title="Retrieval" description="Defaults for chat, the playground and evaluations.">
-        <div className="mb-5">
-          <StrategyPicker
-            label="Default strategy"
-            value={strategy}
-            onChange={(value) => set("retrieval", { strategy: value })}
-          />
+      <Section title={t("settings.searching")} text={t("settings.searchingText")}>
+        <Presets retrieval={draft.retrieval} onChange={(values) => set("retrieval", values)} />
+        <div className="mt-4">
+          <Advanced>
+            <div className="sm:col-span-2">
+              <StrategyPicker
+                label={t("strategy.label")}
+                value={draft.retrieval.strategy}
+                onChange={(strategy) => set("retrieval", { strategy })}
+              />
+            </div>
+            {LIMITS.map(({ key, ...limits }) => (
+              <NumberField
+                key={key}
+                label={t(`bench.${key}`)}
+                value={draft.retrieval[key]}
+                {...limits}
+                onChange={(value) => set("retrieval", { [key]: value })}
+              />
+            ))}
+            {draft.retrieval.dense_weight + draft.retrieval.bm25_weight === 0 && (
+              <p className="text-sm text-bad">{t("bench.weights")}</p>
+            )}
+          </Advanced>
         </div>
-        <ParamsForm params={params} strategy="compare" onChange={(next: RetrievalParams) => set("retrieval", next)} />
-      </Panel>
+      </Section>
 
-      <Panel
-        title="Models for search"
-        description="Names from the Hugging Face Hub. A new model is downloaded once and then runs on this computer."
-      >
-        <div className="grid gap-4 sm:grid-cols-2">
-          <TextField
-            label="Embedding model"
-            value={draft.embedding.model}
-            hint="Takes effect when the library is rebuilt"
-            onChange={(model) => set("embedding", { model })}
-          />
-          <TextField
-            label="Reranker"
-            value={draft.reranker.model}
-            hint="Takes effect immediately"
-            onChange={(model) => set("reranker", { model })}
-          />
-          <NumberField
-            label="Embedding batch size"
-            value={draft.embedding.batch_size}
-            min={1}
-            max={512}
-            onChange={(batch_size) => set("embedding", { batch_size })}
-          />
-          <NumberField
-            label="Reranking batch size"
-            value={draft.reranker.batch_size}
-            min={1}
-            max={256}
-            onChange={(batch_size) => set("reranker", { batch_size })}
-          />
-        </div>
-      </Panel>
-
-      <Panel
-        title="Chunking"
-        description="How documents are split. Existing documents keep their chunks until they are reindexed."
-      >
-        <div className="grid gap-4 sm:grid-cols-2">
-          <NumberField
-            label="Chunk size"
-            hint="In tokens. Lowered automatically if the embedding model reads less"
-            value={draft.chunking.chunk_size}
-            min={40}
-            max={2000}
-            onChange={(chunk_size) => set("chunking", { chunk_size })}
-          />
-          <NumberField
-            label="Overlap"
-            hint="In tokens, at most half of the chunk size"
-            value={draft.chunking.chunk_overlap}
-            min={0}
-            max={Math.min(500, Math.floor(draft.chunking.chunk_size / 2) || 0)}
-            onChange={(chunk_overlap) => set("chunking", { chunk_overlap })}
-          />
-        </div>
-        <div className="mt-5 space-y-3">
-          {(saved.index_stale || chunkingChanged) && (
-            <Notice tone="warn">
-              {saved.index_stale
-                ? `The library was built with ${shortModel(saved.index_embedding_model ?? "")} and keeps using it until it is rebuilt.`
-                : "Rebuild the library to apply the new chunking to existing documents."}
+      <Section title={t("settings.documents")} text={t("settings.documentsText")}>
+        <div className="space-y-5">
+          {saved.stale_reasons.length > 0 && (
+            <Notice
+              tone="warn"
+              action={
+                <Button
+                  pending={rebuild.pending}
+                  disabled={dirty}
+                  title={dirty ? t("settings.saveFirst") : undefined}
+                  onClick={async () => {
+                    if (await rebuild.run()) setNotice("settings.rebuilding");
+                  }}
+                >
+                  {t("settings.rebuild")}
+                </Button>
+              }
+            >
+              {saved.stale_reasons.map((reason) => (
+                <p key={reason}>
+                  {t(`settings.stale.${reason}`, {
+                    count: saved.stale_documents,
+                    model: shortModel(saved.index_embedding_model ?? ""),
+                  })}
+                </p>
+              ))}
             </Notice>
           )}
-          <Button
-            pending={rebuild.pending}
-            disabled={dirty}
-            title={dirty ? "Save your changes first" : undefined}
-            onClick={async () => {
-              const result = await rebuild.run();
-              if (result)
-                setNotice(`Rebuilding ${plural(result.documents, "document")}. Progress is shown under Documents.`);
-            }}
-          >
-            Rebuild library
-          </Button>
           <ErrorNotice error={rebuild.error} />
+          <Languages
+            draft={draft}
+            onChange={(name) => {
+              set("embedding", { model: LANGUAGES[name].embedding });
+              set("reranker", { model: LANGUAGES[name].reranker });
+            }}
+          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <NumberField
+              label={t("doc.size")}
+              value={draft.chunking.chunk_size}
+              min={40}
+              max={2000}
+              onChange={(chunk_size) => set("chunking", { chunk_size })}
+            />
+            <NumberField
+              label={t("doc.overlap")}
+              value={draft.chunking.chunk_overlap}
+              min={0}
+              max={Math.min(500, Math.floor(draft.chunking.chunk_size / 2) || 0)}
+              onChange={(chunk_overlap) => set("chunking", { chunk_overlap })}
+            />
+          </div>
+          <p className="text-sm text-ink-2">
+            <Link href="/library" className="underline underline-offset-4">
+              {t("settings.preview")}
+            </Link>
+          </p>
+          <Advanced>
+            <TextField
+              label={t("settings.embedding")}
+              hint={t("settings.hub")}
+              dir="ltr"
+              value={draft.embedding.model}
+              onChange={(model) => set("embedding", { model })}
+            />
+            <TextField
+              label={t("settings.reranker")}
+              dir="ltr"
+              value={draft.reranker.model}
+              onChange={(model) => set("reranker", { model })}
+            />
+            <NumberField
+              label={t("settings.batchEmbedding")}
+              value={draft.embedding.batch_size}
+              min={1}
+              max={512}
+              onChange={(batch_size) => set("embedding", { batch_size })}
+            />
+            <NumberField
+              label={t("settings.batchReranker")}
+              value={draft.reranker.batch_size}
+              min={1}
+              max={256}
+              onChange={(batch_size) => set("reranker", { batch_size })}
+            />
+          </Advanced>
         </div>
-      </Panel>
+      </Section>
 
-      <Panel title="Evaluation">
+      <Section title={t("settings.privacy")}>
+        <Privacy initial={saved.privacy.store_conversations} />
+      </Section>
+
+      <Section title={t("settings.look")}>
+        <div className="max-w-xs">
+          <Preferences />
+        </div>
+      </Section>
+
+      <Section title={t("settings.measuring")}>
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField
-            label="K values"
-            hint="Separated by commas, for example 1, 3, 5, 10"
-            defaultValue={draft.evaluation.k_values.join(", ")}
-            onChange={(text) =>
-              set("evaluation", {
-                k_values: text
-                  .split(",")
-                  .map((part) => Number.parseInt(part, 10))
-                  .filter(Number.isFinite),
-              })
-            }
+          <NumberListField
+            label={t("settings.kValues")}
+            hint={t("settings.kHint")}
+            value={draft.evaluation.k_values}
+            onChange={(k_values) => set("evaluation", { k_values })}
           />
           <NumberField
-            label="Benchmark passes"
-            hint="More passes give steadier latency"
+            label={t("settings.passes")}
+            hint={t("settings.passesHint")}
             value={draft.evaluation.benchmark_repeats}
             min={1}
             max={50}
             onChange={(benchmark_repeats) => set("evaluation", { benchmark_repeats })}
           />
           <NumberField
-            label="Answers per evaluation"
-            hint="Each one needs two calls to the language model"
+            label={t("settings.answersPer")}
+            hint={t("settings.answersPerHint")}
             value={draft.evaluation.max_generated_answers}
             min={0}
             max={500}
             onChange={(max_generated_answers) => set("evaluation", { max_generated_answers })}
           />
           <TextField
-            label="Judge model"
-            hint="On the same server. Empty uses the chat model. Small models are poor judges"
+            label={t("settings.judge")}
+            hint={t("settings.judgeHint")}
+            dir="ltr"
             value={draft.evaluation.judge_model}
             onChange={(judge_model) => set("evaluation", { judge_model })}
           />
           <CheckField
-            label="Judge faithfulness"
-            hint="Generate answers and check them against the passages"
+            label={t("settings.faithfulness")}
             checked={draft.evaluation.faithfulness_enabled}
             onChange={(faithfulness_enabled) => set("evaluation", { faithfulness_enabled })}
           />
         </div>
-      </Panel>
+      </Section>
 
-      <div className="sticky bottom-4 space-y-2">
+      <div className="sticky bottom-3 space-y-2">
         <ErrorNotice error={save.error} />
-        {notice && !dirty && <Notice tone="good">{notice}</Notice>}
+        {notice && !dirty && <Notice tone="good">{t(notice)}</Notice>}
         {dirty && (
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-line-strong bg-surface p-3 shadow-lg">
-            <span className="text-sm">{valid ? "You have unsaved changes." : "Some values are not valid."}</span>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border-[1.5px] border-ink bg-field p-3 shadow-lg">
+            <span className="text-sm">{t(valid ? "settings.unsaved" : "settings.invalid")}</span>
             <div className="flex gap-2">
               <Button
                 onClick={() => {
                   setDraft(saved);
                   setApiKey(null);
+                  setRound(round + 1);
                 }}
               >
-                Discard
+                {t("settings.discard")}
               </Button>
               <Button type="submit" variant="primary" pending={save.pending} disabled={!valid}>
-                Save settings
+                {t("settings.save")}
               </Button>
             </div>
           </div>
@@ -370,10 +464,11 @@ function SettingsForm({ initial }: { initial: SettingsData }) {
 }
 
 export function Settings() {
+  const t = useT();
   const settings = useResource(api.settings);
   return (
-    <div className="mx-auto max-w-3xl">
-      <PageHeader title="Settings" />
+    <div className="max-w-3xl px-4 py-7 sm:px-10">
+      <h1 className="mb-6 font-read text-title font-semibold">{t("settings.title")}</h1>
       <ErrorNotice error={settings.error} />
       {settings.loading && <Loading />}
       {settings.data && <SettingsForm initial={settings.data} />}

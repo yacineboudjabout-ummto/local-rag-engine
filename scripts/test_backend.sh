@@ -5,10 +5,10 @@ set -uo pipefail
 cd "$(dirname "$0")/../backend"
 
 groups=(
-  "tests/test_extraction.py tests/test_chunking.py tests/test_lexical.py tests/test_metrics.py tests/test_generation.py tests/test_retrieval.py"
+  "tests/test_extraction.py tests/test_formats.py tests/test_pdf_layout.py tests/test_follow_ups.py tests/test_chunking.py tests/test_language.py tests/test_lexical.py tests/test_metrics.py tests/test_migrations.py tests/test_positions.py tests/test_generation.py tests/test_retrieval.py"
   "tests/test_api.py"
-  "tests/test_api_documents.py"
-  "tests/test_runs.py"
+  "tests/test_api_documents.py tests/test_scope.py tests/test_conversations.py"
+  "tests/test_runs.py tests/test_lab.py tests/test_mcp.py tests/test_backup.py"
 )
 logs=$(mktemp -d)
 trap 'rm -rf "$logs"' EXIT

@@ -76,7 +76,7 @@ class CorpusBuilder:
         on_progress: Callable[[float], None],
     ) -> EvaluationCorpus:
         database = Database(None)
-        database.create_tables()
+        database.prepare()
         documents, chunks = DocumentRepository(database), ChunkRepository(database)
         index = CorpusIndex(chunks, self._models, directory=None)
         model = settings.embedding.model

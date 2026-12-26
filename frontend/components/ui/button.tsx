@@ -2,7 +2,7 @@ import { LoaderCircle } from "lucide-react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 const VARIANTS = {
-  primary: "bg-ink text-plane hover:bg-ink/85",
+  primary: "bg-ink text-desk hover:bg-ink/85",
   secondary: "border border-line-strong hover:bg-raised",
   quiet: "text-ink-2 hover:bg-raised hover:text-ink",
   danger: "border border-bad/60 text-bad hover:bg-bad/10",

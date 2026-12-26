@@ -2,14 +2,36 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    SecretStr,
+    field_validator,
+    model_validator,
+)
 
 from app.models.retrieval import RetrievalParams, Strategy
 
 LLMProviderName = Literal["none", "ollama", "openai"]
+StaleReason = Literal["embedding_model", "chunking", "pipeline"]
+
+
+def _clean_url(value: str) -> str:
+    value = value.strip().rstrip("/")
+    parts = urlsplit(value)
+    if parts.scheme not in {"http", "https"} or not parts.hostname:
+        raise ValueError("base_url must be an http:// or https:// address")
+    if parts.username or parts.password:
+        raise ValueError("base_url must not contain credentials; use the API key field")
+    return value
+
+
+BaseUrl = Annotated[str, Field(max_length=500), AfterValidator(_clean_url)]
 
 
 class _Section(BaseModel):
@@ -46,26 +68,22 @@ class RetrievalSettings(RetrievalParams):
 class LLMSettings(_Section):
     provider: LLMProviderName = "none"
     model: str = Field("", max_length=200)
-    base_url: str = Field("http://127.0.0.1:11434", max_length=500)
+    base_url: BaseUrl = "http://127.0.0.1:11434"
     temperature: float = Field(0.1, ge=0, le=2)
     max_tokens: int = Field(768, ge=16, le=16384)
     context_window: int = Field(4096, ge=512, le=1_000_000)
     stream: bool = True
     timeout_seconds: int = Field(180, ge=5, le=3600)
-    # In units of the reranker. The default was measured for ms-marco-MiniLM-L6-v2; see
-    # docs/evaluation.md. Rerankers that score from 0 to 1 never fall below it.
-    min_relevance: float = Field(-10.5, ge=-100, le=100)
-
-    @field_validator("base_url")
-    @classmethod
-    def _valid_url(cls, value: str) -> str:
-        value = value.strip().rstrip("/")
-        parts = urlsplit(value)
-        if parts.scheme not in {"http", "https"} or not parts.hostname:
-            raise ValueError("base_url must be an http:// or https:// address")
-        if parts.username or parts.password:
-            raise ValueError("base_url must not contain credentials; use the API key field")
-        return value
+    rewrite_follow_ups: bool = Field(
+        True, description="Let the model make follow-up questions stand alone before searching"
+    )
+    min_relevance: float | None = Field(
+        None,
+        ge=-100,
+        le=100,
+        description="Questions whose best passage scores lower are declined. In units of the "
+        "reranker. Null uses the value measured for the reranker, or no limit if there is none.",
+    )
 
     @model_validator(mode="after")
     def _room_for_context(self) -> LLMSettings:
@@ -93,6 +111,12 @@ class EvaluationSettings(_Section):
         return sorted(set(value))
 
 
+class PrivacySettings(_Section):
+    store_conversations: bool | None = Field(
+        None, description="Null until the user has chosen; nothing is stored before that"
+    )
+
+
 class RuntimeSettings(_Section):
     embedding: EmbeddingSettings = Field(default_factory=EmbeddingSettings)
     reranker: RerankerSettings = Field(default_factory=RerankerSettings)
@@ -100,6 +124,7 @@ class RuntimeSettings(_Section):
     retrieval: RetrievalSettings = Field(default_factory=RetrievalSettings)
     llm: LLMSettings = Field(default_factory=LLMSettings)
     evaluation: EvaluationSettings = Field(default_factory=EvaluationSettings)
+    privacy: PrivacySettings = Field(default_factory=PrivacySettings)
 
 
 class SettingsUpdate(_Section):
@@ -111,6 +136,7 @@ class SettingsUpdate(_Section):
     retrieval: RetrievalSettings | None = None
     llm: LLMSettings | None = None
     evaluation: EvaluationSettings | None = None
+    privacy: PrivacySettings | None = None
     llm_api_key: SecretStr | None = Field(
         None, description="Write-only. An empty string removes the stored key."
     )
@@ -118,5 +144,16 @@ class SettingsUpdate(_Section):
 
 class SettingsResponse(RuntimeSettings):
     llm_api_key_set: bool
-    index_stale: bool = Field(description="The index was built with a different embedding model")
+    index_stale: bool = Field(description="Rebuilding the library would change it")
+    stale_reasons: list[StaleReason] = Field(
+        description="What changed since the documents were indexed: the embedding model, the "
+        "chunking settings, or the way this version reads documents"
+    )
+    stale_documents: int = Field(description="Documents that were indexed before the change")
+    reset_sections: list[str] = Field(
+        description="Saved settings that could not be read, so their defaults are used"
+    )
     index_embedding_model: str | None
+    unsuited_documents: int = Field(
+        description="Documents in a language the chosen embedding model was not made for"
+    )

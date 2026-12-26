@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from app.ingestion.positions import Source
 
 
 class BlockKind(StrEnum):
@@ -22,6 +25,8 @@ class Block:
     kind: BlockKind = BlockKind.PARAGRAPH
     page_number: int | None = None
     heading_path: tuple[str, ...] = ()
+    source: Source | None = None  # leads back to the original; None if it cannot be traced
+    heading: Block | None = None  # the innermost heading above this block, as a block
 
 
 @dataclass(slots=True)

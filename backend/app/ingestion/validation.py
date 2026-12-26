@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import codecs
 import hashlib
 import re
 import unicodedata
@@ -43,7 +44,10 @@ def file_type_for(filename: str) -> tuple[str, str]:
     extension = Path(filename).suffix.lower()
     file_type = EXTENSIONS.get(extension)
     if file_type is None:
-        raise UnsupportedFileError("Only PDF (.pdf) and Markdown (.md, .markdown) are supported.")
+        raise UnsupportedFileError(
+            "Only PDF, Word (.docx), Markdown, HTML, plain text (.txt) and tables (.csv, .tsv) "
+            "are supported."
+        )
     return file_type, extension
 
 
@@ -52,8 +56,16 @@ def check_signature(file_type: str, head: bytes) -> None:
     if file_type == "pdf":
         if b"%PDF-" not in head[:1024]:
             raise UnsupportedFileError("The file is named .pdf but is not a PDF.")
-    elif b"\x00" in head:
-        raise UnsupportedFileError("The file is named .md but contains binary data.")
+    elif file_type == "docx":
+        if not head.startswith(b"PK"):
+            raise UnsupportedFileError(
+                "The file is named .docx but is not a Word document of this format. Save it as "
+                ".docx in Word or LibreOffice."
+            )
+    elif b"\x00" in head and not (
+        file_type != "markdown" and head.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE))
+    ):
+        raise UnsupportedFileError("The file is named like a text file but contains binary data.")
 
 
 async def receive(

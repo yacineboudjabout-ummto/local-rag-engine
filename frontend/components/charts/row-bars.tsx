@@ -17,13 +17,13 @@ export function RowBars({ rows, label }: { rows: RowBar[]; label: string }) {
       <tbody>
         {rows.map((row) => (
           <tr key={row.key} title={row.title}>
-            <th scope="row" className="w-px py-1.5 pr-4 text-left font-normal whitespace-nowrap">
+            <th scope="row" className="w-px py-1.5 pe-4 text-start font-normal whitespace-nowrap">
               {row.label}
             </th>
             <td className="py-1.5">
               <div className="flex items-center gap-2">
                 <div
-                  className="h-3.5 min-w-0.5 rounded-r-[4px]"
+                  className="h-3.5 min-w-0.5 rounded-e-[4px]"
                   style={{ width: `calc((100% - 5rem) * ${row.value / max})`, background: row.color ?? "var(--ink-2)" }}
                 />
                 <span className="whitespace-nowrap">{row.display}</span>

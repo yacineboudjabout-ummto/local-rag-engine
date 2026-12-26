@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/providers/i18n";
 import { STRATEGIES, STRATEGY } from "@/lib/strategies";
 import type { Strategy } from "@/types";
 
@@ -14,10 +15,11 @@ export function StrategyDot({ strategy }: { strategy: Strategy }) {
 }
 
 export function StrategyName({ strategy }: { strategy: Strategy }) {
+  const t = useT();
   return (
     <span className="inline-flex items-center gap-2 whitespace-nowrap">
       <StrategyDot strategy={strategy} />
-      {STRATEGY[strategy].label}
+      {t(`strategy.${strategy}`)}
     </span>
   );
 }
@@ -31,12 +33,13 @@ interface PickerProps<T extends string> {
 }
 
 export function StrategyPicker<T extends string = Strategy>({ value, onChange, label, extra = [] }: PickerProps<T>) {
+  const t = useT();
   const options = [
-    ...STRATEGIES.map((s) => ({ value: s as string as T, label: STRATEGY[s].label, strategy: s as Strategy | null })),
+    ...STRATEGIES.map((s) => ({ value: s as string as T, label: t(`strategy.${s}`), strategy: s as Strategy | null })),
     ...extra.map((option) => ({ ...option, strategy: null })),
   ];
   return (
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-1 rounded-lg bg-plane p-1">
+    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-1 rounded-lg bg-desk p-1">
       {options.map((option) => (
         <button
           key={option.value}

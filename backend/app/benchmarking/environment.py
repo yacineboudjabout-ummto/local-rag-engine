@@ -9,12 +9,13 @@ from pathlib import Path
 from typing import Any
 
 import psutil
-import torch
 
 _PACKAGES = ("torch", "sentence-transformers", "transformers", "faiss-cpu", "rank-bm25", "numpy")
 
 
 def capture_environment(device: str) -> dict[str, Any]:
+    import torch
+
     return {
         "cpu": _cpu_name(),
         "physical_cores": psutil.cpu_count(logical=False),

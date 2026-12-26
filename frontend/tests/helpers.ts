@@ -44,6 +44,7 @@ export const sse = (events: { type: string }[]): string =>
 
 export function makeHit(rank: number, overrides: Partial<SearchHit> = {}): SearchHit {
   return {
+    key: rank,
     rank,
     score: 1 / rank,
     chunk_id: `doc_1_${rank}`,
@@ -102,7 +103,8 @@ export const SETTINGS: Settings = {
     context_window: 4096,
     stream: true,
     timeout_seconds: 180,
-    min_relevance: -10.5,
+    min_relevance: null,
+    rewrite_follow_ups: true,
   },
   evaluation: {
     k_values: [1, 3, 5, 10],
@@ -111,9 +113,14 @@ export const SETTINGS: Settings = {
     judge_model: "",
     benchmark_repeats: 3,
   },
+  privacy: { store_conversations: null },
   llm_api_key_set: false,
   index_stale: false,
+  stale_reasons: [],
+  stale_documents: 0,
+  reset_sections: [],
   index_embedding_model: null,
+  unsuited_documents: 0,
 };
 
 export function makeDocument(overrides: Partial<DocumentInfo> = {}): DocumentInfo {
@@ -132,6 +139,8 @@ export function makeDocument(overrides: Partial<DocumentInfo> = {}): DocumentInf
     token_count: 900,
     embedding_model: "BAAI/bge-small-en-v1.5",
     metadata: {},
+    collections: [],
+    tags: [],
     created_at: "2026-01-01T10:00:00Z",
     updated_at: "2026-01-01T10:00:00Z",
     indexed_at: "2026-01-01T10:00:00Z",

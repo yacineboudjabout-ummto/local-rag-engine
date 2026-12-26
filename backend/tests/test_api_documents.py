@@ -1,13 +1,16 @@
+import threading
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import pymupdf
+import pytest
 from fastapi.testclient import TestClient
 
 from app.core.config import AppConfig
+from app.embeddings.sentence_transformer import SentenceTransformerEmbedder
 from app.ingestion.cleaning import normalize_characters
-from tests.conftest import example, make_pdf, upload, wait_for
+from tests.conftest import EXAMPLES, example, make_pdf, upload, wait_for
 
 
 def search(client: TestClient, query: str, **extra: Any) -> dict[str, Any]:
@@ -79,7 +82,7 @@ def test_good_files_are_accepted_next_to_bad_ones(client: TestClient) -> None:
 
 def test_upload_validation(client: TestClient, config: AppConfig) -> None:
     cases: list[tuple[str, bytes, int]] = [
-        ("notes.txt", b"text", 415),
+        ("notes.xlsx", b"text", 415),
         ("fake.pdf", b"just text", 415),
         ("binary.md", b"abc\x00def", 415),
         ("empty.md", b"", 422),
@@ -119,6 +122,62 @@ def test_delete_removes_everything(client: TestClient, config: AppConfig) -> Non
     dense = search(client, "netprobe", strategy="dense", params={"final_top_k": 50})
     assert {h["document_id"] for h in dense["hits"]} == {kept["id"]}
     assert len(list(config.documents_dir.iterdir())) == 1
+
+
+def test_the_original_file_is_served_safely(client: TestClient) -> None:
+    pdf, markdown = upload(client, example("security-policy.pdf"), example("networking.md"))
+    response = client.get(f"/api/documents/{pdf['id']}/original")
+    assert response.content == example("security-policy.pdf")[1]
+    assert response.headers["content-type"] == "application/pdf"
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert "sandbox" in response.headers["content-security-policy"]
+    # Anything a browser could run is plain text, whatever the file calls itself.
+    text = client.get(f"/api/documents/{markdown['id']}/original")
+    assert text.headers["content-type"] == "text/plain; charset=utf-8"
+    assert text.content == example("networking.md")[1]
+    assert text.headers["content-disposition"].startswith("inline")
+
+
+def test_the_original_is_found_by_id_only(client: TestClient, config: AppConfig) -> None:
+    (document,) = upload(client, example("networking.md"))
+    for name in ("..%2Frag.db", "../rag.db", "doc_unknown", f"{document['id']}.md"):
+        assert client.get(f"/api/documents/{name}/original").status_code == 404
+    next(config.documents_dir.glob("doc_*")).unlink()
+    missing = client.get(f"/api/documents/{document['id']}/original")
+    assert missing.status_code == 409
+    assert "upload it again" in missing.json()["error"]["message"]
+
+
+def test_passages_come_with_their_position(client: TestClient) -> None:
+    (document,) = upload(client, example("security-policy.pdf"))
+    chunk = client.get(f"/api/documents/{document['id']}/chunks").json()["items"][0]
+    assert chunk["positions"]["kind"] == "pdf" and chunk["positions"]["page"] == 1
+    hit = client.post("/api/retrieval/search", json={"query": "password length"}).json()["hits"][0]
+    assert hit["positions"]["rects"]
+
+
+def test_reindexing_keeps_the_vectors_of_unchanged_chunks(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (document,) = upload(client, example("security-policy.pdf"))
+    query = {"query": "password length", "strategy": "dense"}
+    before = client.post("/api/retrieval/search", json=query).json()["hits"]
+    embedded: list[int] = []
+    original = SentenceTransformerEmbedder.embed_documents
+
+    def counting(self: Any, texts: list[str], batch_size: int = 32) -> Any:
+        embedded.append(len(texts))
+        return original(self, texts, batch_size)
+
+    monkeypatch.setattr(SentenceTransformerEmbedder, "embed_documents", counting)
+    client.post(f"/api/documents/{document['id']}/reindex")
+    path = f"/api/documents/{document['id']}"
+    wait_for(lambda: client.get(path).json()["status"] == "ready")
+    assert sum(embedded) == 0
+    after = client.post("/api/retrieval/search", json=query).json()["hits"]
+    assert [(h["chunk_id"], round(h["score"], 5)) for h in after] == [
+        (h["chunk_id"], round(h["score"], 5)) for h in before
+    ]
 
 
 def test_reindex_uses_the_new_chunk_size(client: TestClient) -> None:
@@ -188,3 +247,116 @@ def test_rebuild(client: TestClient) -> None:
     wait_for(lambda: all(d["status"] == "ready" for d in client.get("/api/documents").json()))
     assert client.get("/api/health").json()["indexed_chunks"] > before
     assert search(client, "netprobe", strategy="bm25")["hits"]
+
+
+def test_the_example_library_is_one_request(client: TestClient) -> None:
+    added = client.post("/api/documents/examples")
+    assert added.status_code == 202
+    assert added.json()["accepted"] and not added.json()["rejected"]
+    count = len(list((EXAMPLES / "documents").iterdir()))
+    assert len(added.json()["accepted"]) == count
+    again = client.post("/api/documents/examples").json()  # what is there already is no error
+    assert again == {"accepted": [], "rejected": []}
+    wait_for(lambda: all(d["status"] == "ready" for d in client.get("/api/documents").json()))
+
+
+def test_suggestions_come_from_the_documents(client: TestClient) -> None:
+    assert client.get("/api/suggestions").json() == []
+    upload(client, example("security-policy.pdf"), example("networking.md"))
+    suggestions = client.get("/api/suggestions").json()
+    assert {s["document"] for s in suggestions} == {
+        "Information Security Policy",
+        "Network Architecture",
+    }
+    sections = {
+        chunk["section"].split(" > ")[-1]
+        for document in client.get("/api/documents").json()
+        for chunk in client.get(f"/api/documents/{document['id']}/chunks").json()["items"]
+    }
+    assert all(s["section"] in sections and s["section"] != s["document"] for s in suggestions)
+    assert client.get("/api/suggestions").json() == suggestions  # stable, not a lottery
+
+
+def test_new_chunk_boundaries_can_be_previewed(client: TestClient) -> None:
+    (document,) = upload(client, example("security-policy.pdf"))
+    path = f"/api/documents/{document['id']}"
+    current = client.get(f"{path}/chunks").json()["items"]
+    same = client.post(f"{path}/preview", json={"chunk_size": 220, "chunk_overlap": 40}).json()
+    assert [c["text"] for c in same["chunks"]] == [c["text"] for c in current]
+    assert [c["positions"] for c in same["chunks"]] == [c["positions"] for c in current]
+    small = client.post(f"{path}/preview", json={"chunk_size": 60, "chunk_overlap": 0}).json()
+    assert len(small["chunks"]) > len(current)
+    assert small["chunk_size"] == 60
+    huge = client.post(f"{path}/preview", json={"chunk_size": 2000, "chunk_overlap": 0}).json()
+    assert huge["chunk_size"] == 400  # what the embedding model can read, and said so
+    # Nothing was changed by looking.
+    assert client.get(f"{path}/chunks").json()["items"] == current
+    bad = client.post(f"{path}/preview", json={"chunk_size": 60, "chunk_overlap": 50})
+    assert bad.status_code == 422
+
+
+def test_a_converted_file_is_shown_as_the_text_its_positions_refer_to(client: TestClient) -> None:
+    page = b"<title>Pumps</title><h1>Pumps</h1><p>Open the <b>blue</b> valve first.</p>"
+    [document] = upload(client, ("pumps.html", page))
+    assert (document["status"], document["file_type"]) == ("ready", "html")
+
+    response = client.get(f"/api/documents/{document['id']}/reading")
+    assert response.headers["content-type"] == "text/plain; charset=utf-8"
+    assert "sandbox" in response.headers["content-security-policy"]
+    [chunk] = client.get(f"/api/documents/{document['id']}/chunks").json()["items"]
+    [place] = chunk["positions"]["ranges"]
+    line = response.text.split("\n")[place["lines"][0] - 1]
+    assert line[place["start"] : place["end"]] == "Open the blue valve first."
+
+    original = client.get(f"/api/documents/{document['id']}/original")
+    assert original.content == page
+    assert original.headers["content-type"] == "text/plain; charset=utf-8"
+
+
+def test_the_reading_text_of_markdown_is_the_file_and_a_pdf_has_none(client: TestClient) -> None:
+    pdf, markdown = upload(client, example("security-policy.pdf"), example("python-sdk.md"))
+    text = client.get(f"/api/documents/{markdown['id']}/reading").text
+    assert text == example("python-sdk.md")[1].decode()
+    refused = client.get(f"/api/documents/{pdf['id']}/reading")
+    assert refused.status_code == 422
+
+
+def test_the_server_answers_while_lost_vectors_are_made_again(
+    make_client: Callable[[], TestClient], config: AppConfig, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    first = make_client()
+    upload(first, example("python-sdk.md"))
+    chunks = first.get("/api/health").json()["indexed_chunks"]
+    (config.indexes_dir / "vectors.faiss").unlink()
+
+    allowed = threading.Event()
+    embed = SentenceTransformerEmbedder.embed_documents
+
+    def slowly(self: SentenceTransformerEmbedder, *args: Any) -> Any:
+        assert allowed.wait(30)
+        return embed(self, *args)
+
+    monkeypatch.setattr(SentenceTransformerEmbedder, "embed_documents", slowly)
+    again = make_client()
+    health = again.get("/api/health").json()
+    assert health["preparing"] == {"done": 0, "total": chunks}
+    assert search(again, "install the package", strategy="bm25")["hits"]  # keywords work already
+    allowed.set()
+    wait_for(lambda: again.get("/api/health").json()["preparing"] is None)
+    assert search(again, "install the package", strategy="dense")["hits"]
+
+
+def test_documents_the_english_model_cannot_read_are_counted(client: TestClient) -> None:
+    """With the default model, searching them by meaning finds next to nothing."""
+    upload(
+        client,
+        ("guide.md", "# دليل\n\nيجب إغلاق الصمام قبل بدء الصيانة، ثم انتظار خمس دقائق.".encode()),
+        (
+            "regles.md",
+            b"# Regles\n\nLes employes ont une pause et les horaires sont fixes.",
+        ),
+        ("rules.md", b"# Rules\n\nEmployees have a break and the hours of work are fixed."),
+    )
+    assert client.get("/api/settings").json()["unsuited_documents"] == 2
+    client.put("/api/settings", json={"embedding": {"model": "intfloat/multilingual-e5-small"}})
+    assert client.get("/api/settings").json()["unsuited_documents"] == 0

@@ -1,5 +1,11 @@
-import { Overview } from "@/components/overview";
+import { Suspense } from "react";
+import { Ask } from "@/components/ask/ask";
 
 export default function Page() {
-  return <Overview />;
+  // The conversation is in the address, which is known only per request.
+  return (
+    <Suspense>
+      <Ask />
+    </Suspense>
+  );
 }

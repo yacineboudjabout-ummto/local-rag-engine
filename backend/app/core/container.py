@@ -9,9 +9,12 @@ import httpx
 
 from app import __version__
 from app.benchmarking.runner import BenchmarkRunner
+from app.conversations.service import ConversationService
 from app.core.config import AppConfig
 from app.core.model_registry import ModelRegistry
 from app.core.settings_store import SettingsStore
+from app.database.collection_repository import CollectionRepository
+from app.database.conversation_repository import ConversationRepository
 from app.database.engine import Database
 from app.database.repositories import (
     ChunkRepository,
@@ -20,6 +23,7 @@ from app.database.repositories import (
     RunRepository,
     SettingsRepository,
 )
+from app.evaluation.authoring import DatasetAuthor
 from app.evaluation.corpus import CorpusBuilder
 from app.evaluation.dataset import DatasetCatalog
 from app.evaluation.runner import EvaluationRunner
@@ -46,10 +50,11 @@ class Container:
         config.ensure_directories()
         self.config = config
         self.database = Database(config.database_path)
-        self.database.create_tables()
+        self.database.prepare()
         self.documents = DocumentRepository(self.database)
         self.chunks = ChunkRepository(self.database)
         self.query_log = QueryLogRepository(self.database)
+        self.collections = CollectionRepository(self.database)
         self.settings = SettingsStore(SettingsRepository(self.database), config)
         self._owns_models = models is None
         self.models = models or ModelRegistry(
@@ -61,23 +66,33 @@ class Container:
 
         self.index = CorpusIndex(self.chunks, self.models, config.indexes_dir)
         self.retrieval = RetrievalService(
-            RetrievalEngine(self.index, self.models), self.settings, self.query_log
+            RetrievalEngine(self.index, self.models),
+            self.settings,
+            self.query_log,
+            self.collections,
         )
         self.ingestion = IngestionService(
             config, self.settings, self.documents, self.index, self.models
         )
         self.provider_factory = make_provider_factory(self.http, self.settings)
-        self.chat = ChatService(self.retrieval, self.settings, self.provider_factory)
+        self.conversations = ConversationService(
+            ConversationRepository(self.database), self.settings
+        )
+        self.chat = ChatService(
+            self.retrieval, self.settings, self.provider_factory, self.conversations
+        )
 
         corpora = CorpusBuilder(self.models)
+        catalog = DatasetCatalog(
+            [config.examples_dir / "evaluation_dataset", config.evaluation_dir],
+            [config.examples_dir / "documents"],
+        )
+        self.dataset_author = DatasetAuthor(config, catalog, self.ingestion)
         self.runs = RunService(
             config,
             self.settings,
             RunRepository(self.database),
-            DatasetCatalog(
-                [config.examples_dir / "evaluation_dataset", config.evaluation_dir],
-                [config.examples_dir / "documents"],
-            ),
+            catalog,
             EvaluationRunner(corpora, self.models, self.provider_factory),
             BenchmarkRunner(corpora, self.models),
         )
@@ -86,6 +101,7 @@ class Container:
     async def start(self) -> None:
         await asyncio.to_thread(self.index.open)
         self.runs.recover()
+        self.conversations.recover()
         await self.ingestion.start()
         if len(self.index):
             # Load models now so the first search is not the slow one.

@@ -22,7 +22,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
-from app.generation.context import INSUFFICIENT_ANSWER
+from app.generation.context import without_refusal
 from app.generation.providers.base import GenerationOptions, LLMProvider, Message
 from app.ingestion.chunking import split_sentences
 
@@ -65,7 +65,7 @@ class Judgement:
 
 def split_statements(answer: str) -> list[str]:
     """Sentences of the answer without citations, attributions and the refusal sentence."""
-    text = answer.replace(INSUFFICIENT_ANSWER, "")
+    text = without_refusal(answer)
     text = _CITATION.sub("", _ATTRIBUTION.sub(" ", text))
     text = re.sub(r" +([.,;!?])", r"\1", text)
     statements = []

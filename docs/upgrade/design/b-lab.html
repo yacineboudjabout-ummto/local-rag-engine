@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>B: Lab</title>
+<link rel="stylesheet" href="assets/base.css"><link rel="stylesheet" href="assets/b.css">
+<script src="assets/data.js"></script><script src="assets/mock.js"></script>
+<div class="top">
+  <a class="brand" href="index.html" data-keep><svg viewBox="0 0 28 28" fill="none" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M4 6c7 0 7 8 14 8" stroke="var(--dense)"/><path d="M4 22c7 0 7-8 14-8" stroke="var(--bm25)"/><circle cx="21.5" cy="14" r="3.5" fill="var(--rerank)"/></svg><span>Local RAG Engine</span></a>
+  <nav aria-label="Main"><a href="b-ask.html" data-keep>Ask</a><a href="#">Library</a><a href="b-lab.html" data-keep aria-current="page">Lab</a><a href="#">Settings</a></nav>
+  <div class="right"><button>Whole library</button><button data-theme-button></button></div>
+</div>
+<main class="lab">
+  <div class="panel">
+    <div class="tabsb"><a href="#" aria-current="page">Try a search</a><a href="#">Evaluate one strategy</a><a href="#">Benchmark all four</a><a href="#">Test questions</a></div>
+    <h2>Tune</h2><div id="dials"></div>
+    <p class="note" style="margin-top:14px">Changes apply to this search only.</p>
+    <p style="display:grid;gap:7px;margin-top:10px;font-weight:700"><button id="reset" style="text-decoration:underline;text-underline-offset:3px">Back to saved</button><button style="text-decoration:underline;text-underline-offset:3px">Save as default</button></p>
+  </div>
+  <div class="panel plain">
+    <h1>How do we recover when a whole region fails, and how often is that tested?</h1>
+    <p class="note" style="margin:7px 0 16px">Each line is a passage and its rank in every strategy. Changes since the saved settings are in brackets.</p>
+    <figure id="compare"></figure>
+  </div>
+  <div class="panel"><h2>Why is this passage here?</h2><p id="name" style="margin-top:6px"></p><div id="gates" style="margin-top:8px"></div><div class="crop" id="crop" style="margin-top:12px"><div><img alt=""></div></div></div>
+</main>
+<script>
+  const SAVED = { denseWeight: 1, bm25Weight: 1, k: 60, candidates: 20 }, settings = { ...SAVED, bm25Weight: Number(params.get("bm25") ?? 1), candidates: Number(params.get("candidates") ?? 20) };
+  const before = rerank(fuse(STAGES.dense.ranking, STAGES.bm25.ranking), 20);
+  let active = Number(params.get("source") ?? 157);
+  const inputs = {};
+  for (const [name, label, min, max, step] of [["denseWeight", "Dense weight", 0, 2, .1], ["bm25Weight", "BM25 weight", 0, 2, .1], ["k", "RRF constant", 1, 120, 1], ["candidates", "Rerank candidates", 5, 36, 1]]) {
+    const output = make("output"), input = make("input", { type: "range", min, max, step, id: name }); inputs[name] = [input, output];
+    input.oninput = () => { settings[name] = Number(input.value); draw(); };
+    $("#dials").append(make("div", { class: "dial" }, make("label", { for: name }, label, output), input));
+  }
+  $("#reset").onclick = () => { Object.assign(settings, SAVED); draw(); };
+  function draw() {
+    for (const [name, [input, output]] of Object.entries(inputs)) { input.value = settings[name]; output.textContent = settings[name]; }
+    const fused = fuse(STAGES.dense.ranking, STAGES.bm25.ranking, settings), last = rerank(fused, settings.candidates), at = (r) => r.indexOf(active) + 1;
+    const col = (name, color, ranking, x) => ({ name, color, ranking, x, top: 0, visible: 20 });
+    ladders($("#compare"), { width: 740, height: 24 + 21 * 21 + 8, row: 21, neutral: true, labels: true, before, active, keys: [...new Set([...last.slice(0, 10), active])], links: [[0, 1], [1, 2], [2, 3]],
+      columns: [col("Dense", COLOR.dense, STAGES.dense.ranking, 50), col("BM25", COLOR.bm25, STAGES.bm25.ranking, 200), col("Hybrid", COLOR.fused, fused, 350), col("Hybrid + reranking", COLOR.reranked, last, 500)], onPick: (k) => { active = k; draw(); } });
+    const p = DATA.passages[active]; $("#name").innerHTML = `<strong>${p.section}</strong><br><span class="note">${place(active)}</span>`;
+    const gate = (name, color, rank, of, cut, text) => { const bar = make("div", { class: "bar", style: `--c:${color}` }); if (cut) bar.append(make("b", { style: `width:${(cut / of) * 100}%` })); if (rank) bar.append(make("i", { style: `left:calc(${(rank / of) * 100}% - 2px)` })); return make("div", { class: "gate" }, make("span", {}, make("i", { class: "dot", style: `--c:${color}` }), name), make("strong", {}, rank ? `${rank} of ${of}` : "not found"), bar, make("p", {}, text)); };
+    const f = at(fused), r = at(last), inside = f && f <= settings.candidates;
+    $("#gates").replaceChildren(gate("Dense", COLOR.dense, at(STAGES.dense.ranking), 30, 0, "The search goes 30 passages deep."), gate("BM25", COLOR.bm25, at(STAGES.bm25.ranking), 19, 0, "19 passages share a word with the question."),
+      gate("Hybrid", COLOR.fused, f, fused.length, settings.candidates, inside ? `Among the first ${settings.candidates}, so the reranker reads it.` : `After the first ${settings.candidates}. It dropped out here.`), gate("Reranked", COLOR.reranked, r, Math.min(settings.candidates, fused.length), 5, r ? (r <= 5 ? "Among the 5 passages of the result." : "Read by the reranker, but not among the first 5.") : "Never read by the reranker."));
+    const crop = $("#crop"), inner = $("div", crop); $$(".mark", crop).forEach((m) => m.remove()); crop.hidden = p.file !== "disaster-recovery.pdf";
+    if (!crop.hidden) { const move = () => { inner.style.width = "118%"; inner.style.left = "-9%"; inner.style.top = `${12 - p.positions.rects[0][1] * inner.offsetHeight}px`; }; $("img", inner).onload = move; $("img", inner).src = `assets/page-${p.page}.png`; marks(inner, active, "mark"); crop.style.height = "110px"; move(); }
+  }
+  document.fonts.ready.then(draw);
+</script>
+</html>

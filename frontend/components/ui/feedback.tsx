@@ -1,5 +1,6 @@
 import { CircleCheck, CircleX, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
+import { useT } from "@/components/providers/i18n";
 
 const TONES = {
   good: { icon: CircleCheck, color: "text-good" },
@@ -18,7 +19,7 @@ export function Notice({ tone, children, action }: NoticeProps) {
   return (
     <div
       role={tone === "bad" ? "alert" : "status"}
-      className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-line-strong bg-surface px-3 py-2.5 text-sm"
+      className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-line-strong bg-field px-3 py-2.5 text-sm"
     >
       <Icon className={`size-4 shrink-0 ${color}`} aria-hidden />
       <div className="min-w-0 flex-1 basis-60 break-words">{children}</div>
@@ -57,10 +58,11 @@ export function Progress({ value, label }: { value: number; label: string }) {
   );
 }
 
-export function Loading({ label = "Loading" }: { label?: string }) {
+export function Loading() {
+  const t = useT();
   return (
     <p role="status" className="py-10 text-center text-sm text-ink-2">
-      {label}…
+      {t("common.loading")}
     </p>
   );
 }

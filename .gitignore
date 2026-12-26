@@ -12,6 +12,11 @@ htmlcov/
 # Node
 node_modules/
 .next/
+.next-e2e/
+# Copied from pdfjs-dist before every start and build
+frontend/public/pdfjs/
+playwright-report/
+test-results/
 out/
 *.tsbuildinfo
 next-env.d.ts
@@ -40,3 +45,6 @@ data/**
 
 # Local assistant configuration
 .claude/
+
+# Written by `make backup`
+local-rag-backup-*.zip

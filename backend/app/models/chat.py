@@ -6,7 +6,14 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.models.retrieval import MAX_QUERY_LENGTH, RetrievalParams, SearchHit, Strategy
+from app.models.retrieval import (
+    MAX_QUERY_LENGTH,
+    RetrievalParams,
+    Scope,
+    SearchHit,
+    StageEvent,
+    Strategy,
+)
 
 
 class ChatTurn(BaseModel):
@@ -23,6 +30,26 @@ class ChatRequest(BaseModel):
     history: list[ChatTurn] = Field(default_factory=list, max_length=20)
     strategy: Strategy | None = None
     params: RetrievalParams | None = None
+    scope: Scope | None = Field(None, description="Defaults to the whole library")
+    conversation_id: str | None = Field(
+        None,
+        max_length=32,
+        description="Keep the exchange in this conversation and use its history. Without it "
+        "nothing is stored.",
+    )
+    exchange_id: str | None = Field(
+        None,
+        pattern=r"^[0-9a-f]{32}$",
+        description="Id for the stored exchange, chosen by the client so it can refer to it",
+    )
+    replace_from: str | None = Field(
+        None,
+        max_length=32,
+        description="Remove this exchange and all later ones first, to edit or repeat a question",
+    )
+    model: str | None = Field(
+        None, max_length=200, description="Another model on the configured server, once"
+    )
     stream: bool = Field(False, description="Answer with Server-Sent Events instead of JSON")
 
     @field_validator("question")
@@ -39,8 +66,17 @@ class SourceOut(BaseModel):
     hit: SearchHit
 
 
+class QueryEvent(BaseModel):
+    """A follow-up question was rewritten; the search uses the new wording."""
+
+    type: Literal["query"] = "query"
+    original: str
+    query: str
+    duration_ms: float
+
+
 class SourcesEvent(BaseModel):
-    """Sent first: the passages the model is given, before any text is generated."""
+    """The passages the model is given, sent before any text is generated."""
 
     type: Literal["sources"] = "sources"
     strategy: Strategy
@@ -72,7 +108,7 @@ class ErrorEvent(BaseModel):
     message: str
 
 
-ChatEvent = SourcesEvent | TokenEvent | DoneEvent | ErrorEvent
+ChatEvent = QueryEvent | StageEvent | SourcesEvent | TokenEvent | DoneEvent | ErrorEvent
 
 
 class ChatResponse(BaseModel):

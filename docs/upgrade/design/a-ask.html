@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>A: Ask</title>
+<link rel="stylesheet" href="assets/base.css"><link rel="stylesheet" href="assets/a.css">
+<script src="assets/data.js"></script><script src="assets/mock.js"></script>
+<div class="desk">
+  <div class="rail">
+    <a class="brand" href="index.html" data-keep><svg viewBox="0 0 28 28" fill="none" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M4 6c7 0 7 8 14 8" stroke="var(--dense)"/><path d="M4 22c7 0 7-8 14-8" stroke="var(--bm25)"/><circle cx="21.5" cy="14" r="3.5" fill="var(--rerank)"/></svg><span>Local RAG Engine</span></a>
+    <nav aria-label="Main"><a href="a-ask.html" data-keep aria-current="page">Ask</a><a href="#">Library</a><a href="a-lab.html" data-keep>Lab</a><a href="#">Settings</a></nav>
+    <div class="talks"><h2>Conversations</h2>
+      <button aria-current="true">How do we recover when a whole region fails?</button><button>How often are the master keys rotated?</button><button>What happens to an object after deletion?</button><button>What does GW-504 mean?</button><button>New question</button></div>
+    <div class="foot"><button>Search in: whole library</button><button>Private: off</button><button data-theme-button></button></div>
+  </div>
+  <main class="reading">
+    <h1>How do we recover when a whole region fails, and how often is that tested?</h1>
+    <div class="answer">
+      <p><span class="claim" data-key="161">Stop writes in the failed region by revoking its storage lease, then promote the replica in the partner region, send traffic there and scale up its gateway<button class="cite" data-key="161" aria-label="Source 2: disaster-recovery.pdf, page 2">2</button>.</span> <span class="claim" data-key="160">The decision should be made no later than 20 minutes after the region has become unreachable<button class="cite" data-key="160" aria-label="Source 1: disaster-recovery.pdf, page 2">1</button>.</span></p>
+      <p><span class="claim" data-key="163">The complete failover is rehearsed twice a year, in April and in October, and restoring a randomly chosen backup is tested every night<button class="cite" data-key="163" aria-label="Source 3: disaster-recovery.pdf, page 2">3</button>.</span></p>
+    </div>
+    <details class="found" open>
+      <summary>How this was found <span><i class="dot" style="--c:var(--rerank)"></i>Hybrid + reranking, 36 passages compared in 311 ms</span></summary>
+      <figure id="flow"></figure>
+    </details>
+    <form class="ask"><div><input aria-label="Question" placeholder="Ask a follow-up question"><button type="button" class="go">Ask</button></div></form>
+  </main>
+  <aside class="source" aria-label="Source">
+    <header><span><strong>disaster-recovery.pdf</strong> &nbsp;<span id="where">page 2 of 3</span></span><button>Copy passage</button></header>
+    <div class="stage"><div class="sheet" id="sheet"><img src="assets/page-2.png" alt="Page 2 of disaster-recovery.pdf"><div class="tabs"></div></div></div>
+  </aside>
+</div>
+<svg id="thread" aria-hidden="true"><path/></svg>
+<script>
+  const sheet = $("#sheet"), image = $("img", sheet), tabs = $(".tabs", sheet);
+  const cited = [160, 161, 163];
+  let active = Number(params.get("source") ?? 163);
+  function show() {
+    const page = DATA.passages[active].page;
+    image.src = `assets/page-${page}.png`; $("#where").textContent = `page ${page} of 3`;
+    $$(".mark", sheet).forEach((m) => m.remove()); tabs.replaceChildren();
+    let below = 0;
+    DATA.final.map((key, i) => ({ key, n: i + 1, y: DATA.passages[key].page === page ? DATA.passages[key].positions.rects[0][1] * 100 : null }))
+      .sort((a, b) => (a.y ?? 99) - (b.y ?? 99)).forEach(({ key, n, y }) => {
+        const tab = make("button", { class: `${cited.includes(key) ? "" : "uncited"} ${key === active ? "on" : ""}` }, y === null ? `${n}  p. ${DATA.passages[key].page}` : `${n}`);
+        below = Math.max(below + 6, y ?? 90); tab.style.top = `${below}%`; tab.onclick = () => { active = key; show(); }; tabs.append(tab);
+        if (y !== null) marks(sheet, key, `mark${key === active ? " on" : ""}`);
+      });
+    $$(".claim, .cite").forEach((n) => n.classList.toggle("on", Number(n.dataset.key) === active));
+    flow($("#flow"), { active, onPick: (key) => { active = key; show(); } });
+    thread();
+  }
+  /* From the citation through the gutter to the passage. */
+  function thread() {
+    const from = $(".cite.on"), to = $(".mark.on"), path = $("#thread path");
+    if (!from || !to) return path.setAttribute("d", "");
+    const all = $$(".mark.on").map((m) => m.getBoundingClientRect()), a = from.getBoundingClientRect();
+    const x = Math.min(...all.map((r) => r.left)) - 9, top = all[0].top + 2, bottom = all.at(-1).bottom - 2, y = (top + bottom) / 2;
+    /* If words follow on the same line, the thread starts beside the text instead of crossing it. */
+    const gutter = $(".reading").getBoundingClientRect().right - 26, y0 = a.top + a.height / 2;
+    const range = document.createRange(), words = document.createTreeWalker($(".answer"), NodeFilter.SHOW_TEXT), rects = [];
+    while (words.nextNode()) if (words.currentNode.data.trim()) { range.selectNodeContents(words.currentNode); rects.push(...range.getClientRects()); }
+    const crowded = rects.some((r) => r.top < y0 && r.bottom > y0 && r.right > a.right + 14);
+    const start = { x: crowded ? $(".answer").getBoundingClientRect().right + 10 : a.right + 7, y: y0 };
+    path.setAttribute("d", `M${start.x} ${start.y}H${gutter - 30}C${gutter + 8} ${start.y} ${gutter - 6} ${y} ${gutter + 34} ${y}H${x}M${x + 5} ${top}H${x}V${bottom}H${x + 5}`);
+  }
+  $$(".cite").forEach((c) => (c.onclick = () => { active = Number(c.dataset.key); show(); }));
+  addEventListener("resize", thread); addEventListener("scroll", thread); image.addEventListener("load", thread); document.fonts.ready.then(show);
+</script>
+</html>

@@ -67,15 +67,28 @@ class FaissVectorStore:
             return 0
         return int(self._index.remove_ids(np.asarray(ids, dtype=np.int64)))
 
-    def search(self, vector: Vectors, k: int) -> list[tuple[int, float]]:
-        k = min(k, len(self))
+    def search(
+        self, vector: Vectors, k: int, allowed: Sequence[int] | None = None
+    ) -> list[tuple[int, float]]:
+        k = min(k, len(self) if allowed is None else len(allowed))
         if k <= 0:
             return []
         query = np.asarray(vector, dtype=np.float32).reshape(1, -1)
         if query.shape[1] != self._index.d:
             raise ValueError(f"query has size {query.shape[1]}, the index expects {self._index.d}")
-        scores, ids = self._index.search(query, k)
+        if allowed is None:
+            scores, ids = self._index.search(query, k)
+        else:
+            wanted = np.asarray(allowed, dtype=np.int64)  # has to outlive the search
+            selector = faiss.IDSelectorBatch(wanted)
+            parameters = faiss.SearchParameters(sel=selector)  # type: ignore[call-arg]
+            scores, ids = self._index.search(query, k, params=parameters)
         return [(int(i), float(s)) for i, s in zip(ids[0], scores[0], strict=True) if i != -1]
+
+    def get(self, ids: Sequence[int]) -> Vectors:
+        if self._index is None or not len(ids):
+            return np.empty((0, self.dimension or 0), dtype=np.float32)
+        return np.stack([self._index.reconstruct(int(i)) for i in ids])
 
     # Persistence: files are written next to the target and renamed into place, so a crash
     # leaves either the old index or the new one, never half of each.

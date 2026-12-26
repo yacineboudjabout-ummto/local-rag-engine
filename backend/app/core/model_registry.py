@@ -7,6 +7,7 @@ import threading
 import time
 from collections import OrderedDict
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any, Protocol, TypeVar
 
 from app.core.errors import ModelUnavailableError
@@ -44,6 +45,11 @@ class ModelRegistry:
             self._device = resolve_device(self._requested_device)
         return self._device
 
+    @property
+    def known_device(self) -> str:
+        """Like ``device``, but without loading PyTorch only to find out."""
+        return self._device or self._requested_device
+
     def loaded(self) -> dict[str, list[str]]:
         return {"embedders": list(self._embedders), "rerankers": list(self._rerankers)}
 
@@ -52,6 +58,18 @@ class ModelRegistry:
 
     def reranker(self, name: str) -> Reranker:
         return self._get(self._rerankers, name, self._load_reranker)
+
+    @staticmethod
+    def cached(name: str) -> bool:
+        """Whether the model can be loaded without a download."""
+        from huggingface_hub import try_to_load_from_cache
+
+        if Path(name).is_dir():
+            return True
+        try:
+            return isinstance(try_to_load_from_cache(name, "config.json"), str)
+        except ValueError:  # not a valid repository name
+            return False
 
     def close(self) -> None:
         with self._lock:

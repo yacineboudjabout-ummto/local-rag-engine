@@ -1,9 +1,18 @@
+import hashlib
+import json
 from itertools import pairwise
+from pathlib import Path
 
 import pytest
 
+from app.core.model_registry import ModelRegistry
+from app.database.repositories import compose_index_text
 from app.ingestion.chunking import Chunker, split_sentences
+from app.ingestion.extractors import get_extractor
 from app.ingestion.types import Block, BlockKind
+from app.ingestion.validation import file_type_for
+from app.retrieval.text import tokenize
+from tests.conftest import EXAMPLES
 
 
 def words(texts: list[str]) -> list[int]:
@@ -27,6 +36,60 @@ def test_splits_sentences_but_not_abbreviations() -> None:
         "Is it?",
         "Yes.",
     ]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (
+            "Le service est arrêté. Établissez la connexion. À midi, tout reprend.",
+            ["Le service est arrêté.", "Établissez la connexion.", "À midi, tout reprend."],
+        ),
+        (
+            "Qui valide ? L'équipe. « C'est prêt. » Il part.",
+            ["Qui valide ?", "L'équipe.", "« C'est prêt. »", "Il part."],
+        ),
+        (
+            "توقفت الخدمة. هل تعمل الآن؟ نعم، تعمل.",
+            ["توقفت الخدمة.", "هل تعمل الآن؟", "نعم، تعمل."],
+        ),
+        (
+            "Сервер остановлен. Он запустится завтра.",
+            ["Сервер остановлен.", "Он запустится завтра."],
+        ),
+        ("服务已停止。现在运行吗？是的。", ["服务已停止。", "现在运行吗？", "是的。"]),
+        ("Voir l'art. 5 et le chap. 2. Mme. Durand signe, cf. annexe.", [
+            "Voir l'art. 5 et le chap. 2.", "Mme. Durand signe, cf. annexe.",
+        ]),
+        ("It sold well... iPads did not.", ["It sold well... iPads did not."]),
+    ],
+)  # fmt: skip
+def test_splits_sentences_in_other_languages(text: str, expected: list[str]) -> None:
+    assert split_sentences(text) == expected
+
+
+def test_example_documents_are_split_and_tokenized_as_in_1_0(models: ModelRegistry) -> None:
+    """The published benchmark stays comparable only while English behaves the same."""
+
+    def digest(value: object) -> str:
+        return hashlib.sha256(json.dumps(value, ensure_ascii=False).encode()).hexdigest()[:16]
+
+    frozen = Path(__file__).parent / "fixtures" / "example-chunks-1.0.json"
+    embedder = models.embedder("BAAI/bge-small-en-v1.5")
+    actual = {}
+    for path in sorted((EXAMPLES / "documents").iterdir()):
+        blocks = get_extractor(file_type_for(path.name)[0]).extract(path).blocks
+        chunks = Chunker(220, 40, embedder.count_tokens).split(blocks)
+        actual[path.name] = {
+            "chunks": len(chunks),
+            "text": digest([[c.text, c.page_number, c.section] for c in chunks]),
+            "tokens": digest([tokenize(compose_index_text(c.section, c.text)) for c in chunks]),
+        }
+    expected = json.loads(frozen.read_text())
+    # 2.0 reads the ruled table in this file row by row. The words and their order are the same,
+    # so the tokens still have to match 1.0.
+    expected["disaster-recovery.pdf"]["text"] = "18b9baf6b0dc3402"
+    assert actual == expected
 
 
 def test_respects_the_size_and_loses_nothing() -> None:

@@ -16,13 +16,20 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from itertools import groupby
 
+from app.ingestion.positions import combine
 from app.ingestion.types import Block, BlockKind
+from app.models.documents import Positions
 
 TokenCounter = Callable[[list[str]], list[int]]
 
-_SENTENCE_END = re.compile(r"(?<=[.!?])[\"')\]]?\s+(?=[\"'(\[]?[A-Z0-9])")
+# A full stop in any of the supported scripts with the quotes or brackets that close after it,
+# then a space. Chinese and Japanese put no space after a sentence.
+_SENTENCE_END = re.compile(
+    r"[.!?…؟۔]+(?:\s?»|[\"'”’)\]]*)\s+(?=(?P<next>(?:«\s?|[\"'“‘(\[¿¡])?\w))|[。！？]+[」』”）]*\s*"
+)
 _ABBREVIATION = re.compile(
-    r"\b(?:e\.g|i\.e|etc|vs|cf|al|fig|eq|sec|no|vol|pp?|dr|mr|mrs|ms|prof|inc|ltd|approx|[A-Z])\.$",
+    r"\b(?:e\.g|i\.e|etc|vs|cf|al|fig|eq|sec|no|vol|pp?|dr|mr|mrs|ms|prof|inc|ltd|approx"
+    r"|mme|mlle|art|chap|env|réf|p\.\s?ex|[^\W\d_])\.$",
     re.IGNORECASE,
 )
 
@@ -35,6 +42,7 @@ class Chunk:
     page_number: int | None
     section: str | None
     kinds: list[str]
+    positions: Positions | None = None  # where the text is in the original
 
 
 @dataclass(slots=True)
@@ -43,8 +51,13 @@ class _Unit:
 
     text: str
     separator: str  # what precedes this unit when it follows another one
-    kind: BlockKind
+    block: Block
+    start: int  # offset of the text in the block
     tokens: int = 0
+
+    @property
+    def end(self) -> int:
+        return self.start + len(self.text)
 
 
 @dataclass(slots=True)
@@ -59,17 +72,42 @@ class _Section:
 
 
 def split_sentences(text: str) -> list[str]:
-    sentences: list[str] = []
+    return [text[start:end] for start, end in sentence_spans(text)]
+
+
+def sentence_spans(text: str) -> list[tuple[int, int]]:
+    """Start and end of every sentence, without the spaces between them.
+
+    Languages without capital letters, such as Arabic, are split at every sentence mark. In the
+    others a lowercase letter afterwards means that the sentence goes on."""
+    spans: list[tuple[int, int]] = []
+
+    def add(start: int, end: int) -> None:
+        part = text[start:end]
+        if part.strip():
+            spans.append((start + len(part) - len(part.lstrip()), start + len(part.rstrip())))
+
     start = 0
     for match in _SENTENCE_END.finditer(text):
+        following = match.group("next")
+        if following and following[-1].islower():
+            continue
         candidate = text[start : match.end()].strip()
         if _ABBREVIATION.search(candidate):
             continue
-        sentences.append(candidate)
+        add(start, match.end())
         start = match.end()
-    if tail := text[start:].strip():
-        sentences.append(tail)
-    return sentences
+    add(start, len(text))
+    return spans
+
+
+def _line_spans(text: str) -> list[tuple[int, int]]:
+    spans, start = [], 0
+    for line in text.split("\n"):
+        if line.strip():
+            spans.append((start, start + len(line)))
+        start += len(line) + 1
+    return spans
 
 
 class Chunker:
@@ -100,7 +138,8 @@ class Chunker:
                         token_count=sum(unit.tokens for unit in units),
                         page_number=section.page_number,
                         section=" > ".join(section.path) or None,
-                        kinds=sorted({unit.kind.value for unit in units}),
+                        kinds=sorted({unit.block.kind.value for unit in units}),
+                        positions=combine((u.block.source, u.start, u.end) for u in units),
                     )
                 )
         return chunks
@@ -108,12 +147,12 @@ class Chunker:
     @staticmethod
     def _units(block: Block) -> list[_Unit]:
         if block.kind is BlockKind.PARAGRAPH:
-            pieces, inner = split_sentences(block.text), " "
+            spans, inner = sentence_spans(block.text), " "
         else:
-            pieces, inner = [line for line in block.text.split("\n") if line.strip()], "\n"
+            spans, inner = _line_spans(block.text), "\n"
         return [
-            _Unit(piece, "\n\n" if position == 0 else inner, block.kind)
-            for position, piece in enumerate(pieces)
+            _Unit(block.text[start:end], "\n\n" if position == 0 else inner, block, start)
+            for position, (start, end) in enumerate(spans)
         ]
 
     def _measure(self, sections: list[_Section]) -> None:
@@ -138,8 +177,8 @@ class Chunker:
             middle = len(words) // 2
             halves, glue = [" ".join(words[:middle]), " ".join(words[middle:])], " "
         counts = self._count(halves)
-        left = _Unit(halves[0], unit.separator, unit.kind, counts[0])
-        right = _Unit(halves[1], glue, unit.kind, counts[1])
+        left = _Unit(halves[0], unit.separator, unit.block, unit.start, counts[0])
+        right = _Unit(halves[1], glue, unit.block, left.end + len(glue), counts[1])
         return [*self._break(left), *self._break(right)]
 
     def _merge_small(self, sections: list[_Section]) -> list[_Section]:
@@ -158,8 +197,9 @@ class Chunker:
                 # Keep the absorbed section's own heading visible inside the text.
                 if section.path and section.path != previous.path:
                     heading = section.path[-1]
+                    block = section.units[0].block.heading or Block(heading)
                     previous.units.append(
-                        _Unit(heading, "\n\n", BlockKind.PARAGRAPH, self._count([heading])[0])
+                        _Unit(heading, "\n\n", block, 0, self._count([heading])[0])
                     )
                 previous.units.extend(section.units)
             else:

@@ -17,9 +17,12 @@ from app.core.model_registry import ModelProvider
 from app.core.settings_store import SettingsStore
 from app.database.repositories import DocumentRepository
 from app.database.tables import DocumentRow, utcnow
-from app.ingestion.pipeline import ProcessedDocument, process_file
+from app.ingestion.chunking import Chunk
+from app.ingestion.extractors import get_extractor
+from app.ingestion.pipeline import PIPELINE_VERSION, ProcessedDocument, process_file, split
 from app.ingestion.validation import receive
 from app.models.documents import DocumentStatus
+from app.models.settings import ChunkingSettings, StaleReason
 from app.retrieval.index import CorpusIndex
 
 logger = logging.getLogger(__name__)
@@ -44,6 +47,10 @@ class _Rebuild:
     """Marker for a whole-library rebuild in the job queue."""
 
 
+class _Repair:
+    """Marker for making lost vectors again."""
+
+
 class IngestionService:
     def __init__(
         self,
@@ -58,7 +65,7 @@ class IngestionService:
         self._documents = documents
         self._index = index
         self._models = models
-        self._queue: asyncio.Queue[str | _Rebuild] = asyncio.Queue()
+        self._queue: asyncio.Queue[str | _Rebuild | _Repair] = asyncio.Queue()
         # One worker: indexing is CPU-bound and already parallel inside PyTorch.
         self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="ingest")
         self._stopping = threading.Event()
@@ -71,6 +78,8 @@ class IngestionService:
         """Start the worker and pick up documents a previous process did not finish."""
         for leftover in self._config.documents_dir.glob(".upload-*"):
             leftover.unlink(missing_ok=True)
+        if self._index.pending:
+            self._queue.put_nowait(_Repair())
         for row in self._documents.with_status(*_ACTIVE):
             self._enqueue(row.id)
         self._task = asyncio.create_task(self._work(), name="ingestion-worker")
@@ -96,6 +105,8 @@ class IngestionService:
             try:
                 if isinstance(job, _Rebuild):
                     await loop.run_in_executor(self._executor, self._rebuild)
+                elif isinstance(job, _Repair):
+                    await loop.run_in_executor(self._executor, self._repair)
                 else:
                     await loop.run_in_executor(self._executor, self._process, job)
             except Exception:
@@ -138,6 +149,21 @@ class IngestionService:
         self._queue.put_nowait(document_id)
         return self.require(document_id)
 
+    async def add_examples(self) -> list[DocumentRow]:
+        """Copy the example library in. Files that are already there are left alone."""
+        folder = self._config.examples_dir / "documents"
+        added = []
+        for path in sorted(folder.iterdir()) if folder.is_dir() else []:
+
+            async def content(source: Path = path) -> AsyncIterator[bytes]:
+                yield await asyncio.to_thread(source.read_bytes)
+
+            try:
+                added.append(await self.upload(path.name, content()))
+            except DuplicateDocumentError:
+                continue
+        return added
+
     def reindex(self, document_id: str) -> DocumentRow:
         row = self.require(document_id)
         if row.status in _ACTIVE:
@@ -158,6 +184,27 @@ class IngestionService:
         self._queue.put_nowait(_Rebuild())
         return len(rows)
 
+    def stale(self) -> tuple[list[StaleReason], int]:
+        """Why documents would look different if they were indexed again now, and how many."""
+        settings = self._settings.current
+        reasons: set[StaleReason] = set()
+        affected = 0
+        for model, build in self._documents.builds():
+            found: set[StaleReason] = set()
+            if model != settings.embedding.model:
+                found.add("embedding_model")
+            if build.get("pipeline", 1) < PIPELINE_VERSION:
+                found.add("pipeline")
+            size, overlap = build.get("chunk_size"), build.get("chunk_overlap")
+            # 1.0 did not record the overlap, so nothing can be said about it.
+            if size != settings.chunking.chunk_size or (
+                overlap is not None and overlap != settings.chunking.chunk_overlap
+            ):
+                found.add("chunking")
+            reasons |= found
+            affected += bool(found)
+        return sorted(reasons), affected
+
     def delete(self, document_id: str) -> None:
         row = self.require(document_id)
         if row.status == DocumentStatus.PROCESSING or self._rebuild_pending:
@@ -173,10 +220,37 @@ class IngestionService:
             raise NotFoundError("No document with this id exists.")
         return row
 
+    def preview(self, document_id: str, chunking: ChunkingSettings) -> tuple[int, list[Chunk]]:
+        """How a document would be split with other settings. Blocking, and changes nothing."""
+        row, path = self.original(document_id)
+        extracted = get_extractor(row.file_type, self._config.max_pdf_pages).extract(path)
+        model = self._index.embedding_model or self._settings.current.embedding.model
+        return split(extracted, self._models.embedder(model), chunking)
+
+    def original(self, document_id: str) -> tuple[DocumentRow, Path]:
+        """The stored file. Its path comes from the database, never from the request."""
+        row = self.require(document_id)
+        path = self.path_of(row)
+        if not path.is_file():
+            raise ConflictError(
+                "The stored file is missing. Delete this document and upload it again."
+            )
+        return row, path
+
     def path_of(self, row: DocumentRow) -> Path:
         return self._config.documents_dir / Path(row.stored_path).name
 
     # ------------------------------------------------------------ worker thread
+
+    def _repair(self) -> None:
+        def stop_if_asked() -> None:
+            if self._stopping.is_set():
+                raise _ShutdownRequested
+
+        try:
+            self._index.repair(on_progress=stop_if_asked)
+        except _ShutdownRequested:
+            return  # what is done is saved, the next start goes on
 
     def _process(self, document_id: str) -> None:
         row = self._documents.get(document_id)
@@ -240,6 +314,7 @@ class IngestionService:
             chunking=settings.chunking,
             batch_size=settings.embedding.batch_size,
             max_pdf_pages=self._config.max_pdf_pages,
+            known=self._index.known_vectors(row.id, model),
             on_progress=lambda stage, fraction: self._report(row.id, stage, fraction),
         )
 
@@ -263,6 +338,11 @@ class IngestionService:
             chunk_count=len(processed.embedded.chunks),
             token_count=processed.token_count,
             embedding_model=model,
+            build={
+                "chunk_size": processed.requested.chunk_size,
+                "chunk_overlap": processed.requested.chunk_overlap,
+                "pipeline": PIPELINE_VERSION,
+            },
             meta={
                 **extracted.metadata,
                 "characters": extracted.character_count,

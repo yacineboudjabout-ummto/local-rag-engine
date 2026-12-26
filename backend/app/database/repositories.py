@@ -26,6 +26,7 @@ class NewChunk:
     text: str
     token_count: int
     metadata: dict[str, Any] = field(default_factory=dict)
+    positions: dict[str, Any] | None = None
 
     @property
     def index_text(self) -> str:
@@ -46,6 +47,7 @@ class StoredChunk:
     text: str
     token_count: int
     metadata: dict[str, Any]
+    positions: dict[str, Any] | None = None
 
     @property
     def index_text(self) -> str:
@@ -100,6 +102,16 @@ class DocumentRepository:
         with self._db.session() as session:
             session.execute(delete(DocumentRow).where(DocumentRow.id == document_id))
 
+    def builds(self) -> list[tuple[str | None, dict[str, Any]]]:
+        """Embedding model and build record of every document that has chunks."""
+        with self._db.session() as session:
+            rows = session.execute(
+                select(DocumentRow.embedding_model, DocumentRow.build).where(
+                    DocumentRow.chunk_count > 0
+                )
+            ).all()
+        return [(row[0], row[1] or {}) for row in rows]
+
     def counts(self) -> dict[str, int]:
         with self._db.session() as session:
             rows = session.execute(
@@ -139,6 +151,7 @@ class ChunkRepository:
                         text=chunk.text,
                         token_count=chunk.token_count,
                         meta=chunk.metadata,
+                        positions=chunk.positions,
                     )
                     for chunk in chunks
                 ]
@@ -146,6 +159,12 @@ class ChunkRepository:
                 session.flush()
                 added[document_id] = [row.row_id for row in rows]
         return removed, added
+
+    def openings(self) -> list[str]:
+        """The beginning of every document."""
+        query = select(func.substr(ChunkRow.text, 1, 300)).where(ChunkRow.chunk_index == 0)
+        with self._db.session() as session:
+            return list(session.scalars(query))
 
     def row_ids(self, document_id: str | None = None) -> list[int]:
         query = select(ChunkRow.row_id).order_by(ChunkRow.row_id)
@@ -197,6 +216,25 @@ class ChunkRepository:
         with self._db.session() as session:
             return session.scalar(select(func.count()).select_from(ChunkRow)) or 0
 
+    def topics(self, limit: int) -> list[tuple[str, str]]:
+        """Title and heading of the section with the most text, for the latest documents."""
+        length = func.sum(ChunkRow.token_count)
+        with self._db.session() as session:
+            rows = session.execute(
+                select(DocumentRow.id, DocumentRow.title, ChunkRow.section, length)
+                .join(DocumentRow, DocumentRow.id == ChunkRow.document_id)
+                .where(ChunkRow.section.is_not(None), DocumentRow.title.is_not(None))
+                .group_by(DocumentRow.id, ChunkRow.section)
+                .order_by(DocumentRow.created_at.desc(), DocumentRow.id, length.desc())
+            ).all()
+        found: dict[str, tuple[str, str]] = {}
+        for document_id, title, section, _ in rows:
+            assert title is not None and section is not None  # the query leaves them out
+            heading = section.split(" > ")[-1]
+            if heading != title and len(heading) <= 60:
+                found.setdefault(document_id, (title, heading))
+        return list(found.values())[:limit]
+
 
 def _to_stored(chunk: ChunkRow, filename: str) -> StoredChunk:
     return StoredChunk(
@@ -210,6 +248,7 @@ def _to_stored(chunk: ChunkRow, filename: str) -> StoredChunk:
         text=chunk.text,
         token_count=chunk.token_count,
         metadata=chunk.meta,
+        positions=chunk.positions,
     )
 
 

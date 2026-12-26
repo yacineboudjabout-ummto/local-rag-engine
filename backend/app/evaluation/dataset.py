@@ -93,6 +93,11 @@ class DatasetCatalog:
             for path in sorted(directory.glob("*.json"))
         }
 
+    def is_own(self, key: str) -> bool:
+        """Whether the dataset is the user's, i.e. in the last of the directories."""
+        path = self.available().get(key)
+        return path is not None and path.parent == self._dataset_dirs[-1]
+
     def load(self, key: str) -> LoadedDataset:
         path = self.available().get(key)  # a lookup, so the key can never become a path
         if path is None:
@@ -121,7 +126,7 @@ class DatasetCatalog:
         raise InvalidInputError(f"The dataset document '{name}' was not found.")
 
 
-def _normalize(text: str) -> str:
+def normalize(text: str) -> str:
     """Compare words only: extraction may change line breaks, bullets and quote styles."""
     return " ".join(re.findall(r"[^\W_]+", text.lower()))
 
@@ -130,9 +135,9 @@ def resolve_evidence(question: Question, chunks: Sequence[StoredChunk]) -> list[
     """For each evidence quote, the ids of the chunks that contain it."""
     resolved: list[set[str]] = []
     for item in question.evidence:
-        quote = _normalize(item.quote)
+        quote = normalize(item.quote)
         candidates = [
-            (chunk.id, _normalize(chunk.text))
+            (chunk.id, normalize(chunk.text))
             for chunk in chunks
             if chunk.filename == item.document
             and (item.page is None or chunk.page_number == item.page)

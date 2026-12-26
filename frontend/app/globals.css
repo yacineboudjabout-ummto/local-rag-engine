@@ -1,51 +1,49 @@
 @import "tailwindcss";
 @import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
 @import "@fontsource-variable/atkinson-hyperlegible-mono/wght.css";
+@import "@fontsource-variable/literata/opsz.css";
+@import "@fontsource-variable/noto-sans-arabic/wght.css";
+@import "@fontsource-variable/noto-naskh-arabic/wght.css";
 
 /*
- * The interface itself has no hue. Colour is reserved for one meaning: which retrieval strategy
- * produced a result. The four strategy colours were checked for colour-vision deficiencies
- * against both surfaces, and always appear next to the strategy's name.
+ * The lit page: the original document is the brightest thing on the screen and everything around
+ * it is quiet. The interface itself has no hue. Colour is reserved for one meaning: which
+ * retrieval strategy produced a result. That includes the mark on a passage and the line that
+ * leads to it. The four strategy colours were checked for colour-vision deficiencies and always
+ * appear next to the strategy's name.
  */
 :root {
-  color-scheme: dark;
-  --plane: #14181b;
-  --surface: #1b2024;
-  --raised: #262d32;
-  --line: #2e353b;
-  --line-strong: #4b565f;
-  --ink: #e9edef;
-  --ink-2: #a3afb7;
-  --dense: #338ced;
-  --bm25: #e76624;
-  --hybrid: #00a888;
-  --rerank: #d28e05;
-  --good: #53c556;
-  --warn: #fbb315;
-  --bad: #f07f80;
+  color-scheme: light dark;
+  --desk: light-dark(#d9dfe2, #1c2125);
+  --field: light-dark(#e9edef, #283036);
+  --raised: light-dark(#c8d1d6, #333d44);
+  --line: light-dark(#b5c0c6, #3d484f);
+  --line-strong: light-dark(#7a8991, #66747d);
+  --ink: light-dark(#151b1f, #e6eaec);
+  --ink-2: light-dark(#47535c, #a3afb7);
+  --dense: light-dark(#257de0, #338ced);
+  --bm25: light-dark(#f47230, #e76624);
+  --hybrid: light-dark(#00b894, #00a888);
+  --rerank: light-dark(#f2a600, #d28e05);
+  --good: light-dark(#0a5f18, #62cc65);
+  --warn: light-dark(#734a00, #fbb315);
+  --bad: light-dark(#9c1c1d, #f39a9b);
+  /* A page is paper in both themes. In the dark it is dimmed, never inverted. */
+  --page: #ffffff;
+  --page-ink: #14191d;
+  --page-ink-2: #4a565f;
+  --page-line: #c9d1d6;
 }
-
 :root[data-theme="light"] {
   color-scheme: light;
-  --plane: #eef1f2;
-  --surface: #ffffff;
-  --raised: #e4e9eb;
-  --line: #d9dfe2;
-  --line-strong: #98a4ab;
-  --ink: #171c1f;
-  --ink-2: #55616a;
-  --dense: #257de0;
-  --bm25: #f47230;
-  --hybrid: #00b894;
-  --rerank: #f2a600;
-  --good: #006c10;
-  --warn: #8a5a00;
-  --bad: #b32425;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 @theme inline {
-  --color-plane: var(--plane);
-  --color-surface: var(--surface);
+  --color-desk: var(--desk);
+  --color-field: var(--field);
   --color-raised: var(--raised);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
@@ -58,23 +56,35 @@
   --color-good: var(--good);
   --color-warn: var(--warn);
   --color-bad: var(--bad);
+  --color-page: var(--page);
+  --color-page-ink: var(--page-ink);
+  --color-page-ink-2: var(--page-ink-2);
+  --color-page-line: var(--page-line);
 
   /* Atkinson Hyperlegible keeps I, l, 1 and O, 0 apart, which matters in an application that is
-     largely about finding exact identifiers. */
-  --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+     largely about finding exact identifiers. Literata is for text that is read, not operated:
+     questions, answers and documents. */
+  --font-sans: "Atkinson Hyperlegible Next Variable", "Noto Sans Arabic Variable", system-ui, sans-serif;
   --font-mono: "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace;
+  --font-read: "Literata Variable", "Noto Naskh Arabic Variable", Georgia, serif;
 
   --text-xs: 0.8125rem;
   --text-xs--line-height: 1.2rem;
   --text-sm: 0.875rem;
   --text-sm--line-height: 1.35rem;
-  --text-base: 0.9688rem;
-  --text-base--line-height: 1.55rem;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.5rem;
+  --text-read: 1.156rem;
+  --text-read--line-height: 1.68;
+  --text-title: 1.5rem;
+  --text-title--line-height: 1.25;
+  --text-question: 1.875rem;
+  --text-question--line-height: 1.22;
 }
 
 @layer base {
   body {
-    background: var(--plane);
+    background: var(--desk);
     color: var(--ink);
     font-family: var(--font-sans);
     font-size: var(--text-base);
@@ -95,11 +105,109 @@
 
   ::selection {
     background: var(--ink);
-    color: var(--plane);
+    color: var(--desk);
   }
 
   table {
     font-variant-numeric: tabular-nums;
+  }
+}
+
+/* --- Pages ------------------------------------------------------------------------------- */
+
+@layer components {
+  .lit-page {
+    background: var(--page);
+    color: var(--page-ink);
+    color-scheme: light;
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 0.28),
+      0 14px 34px -12px rgb(0 0 0 / 0.35);
+  }
+  :root[data-theme="dark"] .lit-page {
+    filter: brightness(0.9);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) .lit-page {
+      filter: brightness(0.9);
+    }
+  }
+
+  /* The marks share one layer, so lines that overlap a little are not marked twice. */
+  .mark-layer {
+    mix-blend-mode: multiply;
+    opacity: 0.42;
+  }
+
+  /* Text of the PDF over its picture, invisible but selectable and readable by a screen reader. */
+  .textLayer {
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+    line-height: 1;
+    text-align: initial;
+    text-size-adjust: none;
+    forced-color-adjust: none;
+    transform-origin: 0 0;
+    direction: ltr;
+  }
+  .textLayer :is(span, br) {
+    position: absolute;
+    color: transparent;
+    white-space: pre;
+    cursor: text;
+    transform-origin: 0% 0%;
+  }
+  .textLayer > :not(.markedContent),
+  .textLayer .markedContent span:not(.markedContent) {
+    font-size: calc(var(--total-scale-factor) * var(--font-height, 0));
+    transform: rotate(var(--rotate, 0deg)) scaleX(var(--scale-x, 1));
+  }
+  .textLayer .markedContent {
+    display: contents;
+  }
+  .textLayer ::selection {
+    background: rgb(20 25 29 / 0.25);
+    color: transparent;
+  }
+}
+
+/* The browser paints these over the text of a rendered Markdown page. */
+::highlight(passage) {
+  background-color: color-mix(in srgb, var(--passage, #f2a600) 42%, transparent);
+}
+
+::highlight(zone-odd) {
+  background-color: rgb(20 25 29 / 0.09);
+}
+::highlight(zone-even) {
+  background-color: rgb(20 25 29 / 0.19);
+}
+::highlight(zone-on) {
+  background-color: #14191d;
+  color: #ffffff;
+}
+
+/* --- The rank flow ------------------------------------------------------------------------ */
+
+.flow-path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+.flow-path.drawing {
+  animation: draw 0.22s ease-out;
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.flow-appear {
+  animation: appear 0.16s ease-out;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
   }
 }
 
@@ -110,5 +218,6 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

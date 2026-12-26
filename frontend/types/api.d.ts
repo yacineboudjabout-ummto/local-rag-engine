@@ -43,6 +43,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/documents/examples": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Example Documents
+         * @description Add the documents of a fictional company to try the application with.
+         */
+        post: operations["add_example_documents_api_documents_examples_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documents/organize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Organize Documents
+         * @description Add or remove collections and tags of several documents. All of it happens or nothing.
+         */
+        post: operations["organize_documents_api_documents_organize_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/documents/{document_id}": {
         parameters: {
             query?: never;
@@ -84,6 +124,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/documents/{document_id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Chunks
+         * @description Where the boundaries would be with other settings. Nothing is stored or embedded.
+         */
+        post: operations["preview_chunks_api_documents__document_id__preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/documents/{document_id}/chunks": {
         parameters: {
             query?: never;
@@ -93,6 +153,50 @@ export interface paths {
         };
         /** List Chunks */
         get: operations["list_chunks_api_documents__document_id__chunks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documents/{document_id}/original": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Original
+         * @description The file as it was uploaded.
+         *
+         *     Uploaded files are not trusted. Only a PDF keeps its type; everything else is sent as plain
+         *     text, and the sandbox takes away scripts and this origin even if a browser guesses otherwise.
+         */
+        get: operations["get_original_api_documents__document_id__original_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documents/{document_id}/reading": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Reading Text
+         * @description The Markdown that the positions of the chunks refer to: the file itself, or what a Word,
+         *     HTML, text or CSV file was converted to.
+         */
+        get: operations["get_reading_text_api_documents__document_id__reading_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -141,6 +245,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/retrieval/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Follow Search
+         * @description The same search as Server-Sent Events: a `stage` event whenever a stage has really finished,
+         *     then `result`.
+         */
+        post: operations["follow_search_api_retrieval_stream_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/retrieval/compare": {
         parameters: {
             query?: never;
@@ -162,6 +287,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/retrieval/rankings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rankings
+         * @description The dense and the BM25 ranking, up to 500 passages each, without fusion or reranking. With
+         *     them a client can apply weights and limits itself and see the effect at once.
+         */
+        post: operations["rankings_api_retrieval_rankings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/retrieval/rerank": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rerank
+         * @description Scores of the reranker for some passages.
+         */
+        post: operations["rerank_api_retrieval_rerank_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/retrieval/passages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Passages
+         * @description Passages by key, in the given order. Keys that do not exist any more are left out.
+         */
+        post: operations["passages_api_retrieval_passages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/retrieval/locate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Locate
+         * @description Where any passage of the library stands for a question, however far down that is.
+         */
+        post: operations["locate_api_retrieval_locate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/chat": {
         parameters: {
             query?: never;
@@ -175,8 +381,9 @@ export interface paths {
          * Chat
          * @description Answer a question from the library with citations.
          *
-         *     With `"stream": true` the answer arrives as Server-Sent Events: one `sources` event, then
-         *     `token` events, then `done` (or `error`).
+         *     With `"stream": true` the answer arrives as Server-Sent Events: `query` if a follow-up question
+         *     was rewritten, a `stage` event whenever a stage of the search finishes, one `sources` event,
+         *     then `token` events, then `done` (or `error`).
          */
         post: operations["chat_api_chat_post"];
         delete?: never;
@@ -206,6 +413,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Conversations
+         * @description The latest first. ``query`` looks for all its words in titles, questions and answers.
+         */
+        get: operations["list_conversations_api_conversations_get"];
+        put?: never;
+        /** Create Conversation */
+        post: operations["create_conversation_api_conversations_post"];
+        /**
+         * Delete All Conversations
+         * @description Removes every conversation, also from backups of the library, and overwrites the text.
+         */
+        delete: operations["delete_all_conversations_api_conversations_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/conversations/{conversation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Conversation */
+        get: operations["get_conversation_api_conversations__conversation_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Conversation */
+        delete: operations["delete_conversation_api_conversations__conversation_id__delete"];
+        options?: never;
+        head?: never;
+        /** Rename Conversation */
+        patch: operations["rename_conversation_api_conversations__conversation_id__patch"];
+        trace?: never;
+    };
+    "/api/conversations/{conversation_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Conversation
+         * @description Markdown with the cited passages in full.
+         */
+        get: operations["export_conversation_api_conversations__conversation_id__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/collections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Collections */
+        get: operations["list_collections_api_collections_get"];
+        put?: never;
+        /** Create Collection */
+        post: operations["create_collection_api_collections_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/collections/{collection_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Collection
+         * @description The documents stay in the library.
+         */
+        delete: operations["delete_collection_api_collections__collection_id__delete"];
+        options?: never;
+        head?: never;
+        /** Rename Collection */
+        patch: operations["rename_collection_api_collections__collection_id__patch"];
+        trace?: never;
+    };
     "/api/evaluation/datasets": {
         parameters: {
             query?: never;
@@ -217,6 +527,80 @@ export interface paths {
         get: operations["list_datasets_api_evaluation_datasets_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/evaluation/datasets/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Dataset */
+        get: operations["get_dataset_api_evaluation_datasets__key__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/evaluation/datasets/{key}/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Question
+         * @description Save a question with the quote that answers it. The first one creates the dataset.
+         */
+        post: operations["add_question_api_evaluation_datasets__key__questions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/evaluation/datasets/{key}/questions/{question_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Question */
+        delete: operations["remove_question_api_evaluation_datasets__key__questions__question_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/evaluation/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compare Evaluations
+         * @description What got better or worse between two runs, with a 95% interval for every difference.
+         */
+        post: operations["compare_evaluations_api_evaluation_compare_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -285,6 +669,26 @@ export interface paths {
         put?: never;
         /** Run Benchmark */
         post: operations["run_benchmark_api_benchmark_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/benchmark/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compare Benchmarks
+         * @description The same for one strategy of two benchmark runs.
+         */
+        post: operations["compare_benchmarks_api_benchmark_compare_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -379,6 +783,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Models
+         * @description The two models the search needs.
+         */
+        get: operations["search_models_api_models_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings": {
         parameters: {
             query?: never;
@@ -415,9 +839,30 @@ export interface paths {
         put?: never;
         /**
          * Check Llm
-         * @description Contact the configured LLM server and list its models.
+         * @description Contact a language model server and list its models: the saved one, or one that is only
+         *     being tried. A saved API key is sent to nobody but the server it was saved for.
          */
         post: operations["check_llm_api_settings_llm_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suggestions
+         * @description Topics from the headings of the library. No model is asked, so they are always true.
+         */
+        get: operations["suggestions_api_suggestions_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -475,6 +920,28 @@ export interface components {
             history?: components["schemas"]["ChatTurn"][];
             strategy?: components["schemas"]["Strategy"] | null;
             params?: components["schemas"]["RetrievalParams"] | null;
+            /** @description Defaults to the whole library */
+            scope?: components["schemas"]["Scope"] | null;
+            /**
+             * Conversation Id
+             * @description Keep the exchange in this conversation and use its history. Without it nothing is stored.
+             */
+            conversation_id?: string | null;
+            /**
+             * Exchange Id
+             * @description Id for the stored exchange, chosen by the client so it can refer to it
+             */
+            exchange_id?: string | null;
+            /**
+             * Replace From
+             * @description Remove this exchange and all later ones first, to edit or repeat a question
+             */
+            replace_from?: string | null;
+            /**
+             * Model
+             * @description Another model on the configured server, once
+             */
+            model?: string | null;
             /**
              * Stream
              * @description Answer with Server-Sent Events instead of JSON
@@ -536,6 +1003,11 @@ export interface components {
             metadata: {
                 [key: string]: unknown;
             };
+            /**
+             * Positions
+             * @description Place in the original. Null if it is not known
+             */
+            positions?: (components["schemas"]["PdfPositions"] | components["schemas"]["TextPositions"]) | null;
         };
         /** ChunkPage */
         ChunkPage: {
@@ -547,6 +1019,16 @@ export interface components {
             offset: number;
             /** Limit */
             limit: number;
+        };
+        /** ChunkPreview */
+        ChunkPreview: {
+            /**
+             * Chunk Size
+             * @description What would really be used; lower than asked for if the model reads less
+             */
+            chunk_size: number;
+            /** Chunks */
+            chunks: components["schemas"]["PreviewChunk"][];
         };
         /** ChunkingSettings */
         ChunkingSettings: {
@@ -563,11 +1045,26 @@ export interface components {
              */
             chunk_overlap: number;
         };
+        /** CollectionIn */
+        CollectionIn: {
+            /** Name */
+            name: string;
+        };
+        /** CollectionOut */
+        CollectionOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Documents */
+            documents: number;
+        };
         /** CompareRequest */
         CompareRequest: {
             /** Query */
             query: string;
             params?: components["schemas"]["RetrievalParams"] | null;
+            scope?: components["schemas"]["Scope"] | null;
         };
         /** CompareResponse */
         CompareResponse: {
@@ -577,6 +1074,76 @@ export interface components {
             results: {
                 [key: string]: components["schemas"]["SearchResponse"];
             };
+        };
+        /** ConversationChange */
+        ConversationChange: {
+            /** Title */
+            title: string;
+        };
+        /** ConversationIn */
+        ConversationIn: {
+            scope?: components["schemas"]["Scope"] | null;
+        };
+        /** ConversationOut */
+        ConversationOut: {
+            /** Id */
+            id: string;
+            /**
+             * Title
+             * @description The first question until it is renamed; empty before that
+             */
+            title: string;
+            /** Questions */
+            questions: number;
+            scope: components["schemas"]["Scope"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Exchanges */
+            exchanges: components["schemas"]["ExchangeOut"][];
+        };
+        /** ConversationSummary */
+        ConversationSummary: {
+            /** Id */
+            id: string;
+            /**
+             * Title
+             * @description The first question until it is renamed; empty before that
+             */
+            title: string;
+            /** Questions */
+            questions: number;
+            scope: components["schemas"]["Scope"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** DatasetDetail */
+        DatasetDetail: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Editable */
+            editable: boolean;
+            /** Documents */
+            documents: string[];
+            /** Questions */
+            questions: components["schemas"]["Question"][];
         };
         /** DatasetInfo */
         DatasetInfo: {
@@ -596,6 +1163,27 @@ export interface components {
             categories: {
                 [key: string]: number;
             };
+            /**
+             * Editable
+             * @description Made from the library; questions can be added
+             * @default false
+             */
+            editable: boolean;
+            /**
+             * Problem
+             * @description Why the file cannot be used; the counts are 0 in that case
+             */
+            problem?: string | null;
+        };
+        /** DeletedConversations */
+        DeletedConversations: {
+            /** Conversations */
+            conversations: number;
+            /**
+             * Backups
+             * @description Backups of the library that contained conversations
+             */
+            backups: number;
         };
         /** DocumentOut */
         DocumentOut: {
@@ -628,6 +1216,13 @@ export interface components {
             metadata: {
                 [key: string]: unknown;
             };
+            /**
+             * Collections
+             * @description Ids of the collections it belongs to
+             */
+            collections: string[];
+            /** Tags */
+            tags: string[];
             /**
              * Created At
              * Format: date-time
@@ -717,6 +1312,86 @@ export interface components {
              */
             benchmark_repeats: number;
         };
+        /** Evidence */
+        Evidence: {
+            /** Document */
+            document: string;
+            /** Quote */
+            quote: string;
+            /** Page */
+            page?: number | null;
+        };
+        /** EvidenceIn */
+        EvidenceIn: {
+            /** Document Id */
+            document_id: string;
+            /** Quote */
+            quote: string;
+            /** Page */
+            page?: number | null;
+        };
+        /** ExchangeFailure */
+        ExchangeFailure: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+        };
+        /** ExchangeOut */
+        ExchangeOut: {
+            /**
+             * Query
+             * @description The rewritten question, if it was rewritten
+             */
+            query?: string | null;
+            /** Timings Ms */
+            timings_ms?: {
+                [key: string]: number;
+            };
+            /** Retrieval Ms */
+            retrieval_ms?: number | null;
+            /** Generation Ms */
+            generation_ms?: number | null;
+            /** Total Ms */
+            total_ms?: number | null;
+            /** Cited Sources */
+            cited_sources?: number[];
+            /**
+             * Removed Citations
+             * @default 0
+             */
+            removed_citations: number;
+            /**
+             * Insufficient Context
+             * @default false
+             */
+            insufficient_context: boolean;
+            /** Model */
+            model?: string | null;
+            error?: components["schemas"]["ExchangeFailure"] | null;
+            /** Id */
+            id: string;
+            /** Question */
+            question: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "answering" | "done" | "stopped" | "error";
+            /** Answer */
+            answer: string;
+            strategy: components["schemas"]["Strategy"];
+            /**
+             * Sources
+             * @description The passages as they were at that time
+             */
+            sources: components["schemas"]["SourceOut"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -736,6 +1411,8 @@ export interface components {
             loaded_models: {
                 [key: string]: string[];
             };
+            /** @description Passages whose lost vectors are being made again. Search is incomplete so far. */
+            preparing: components["schemas"]["Preparing"] | null;
         };
         /**
          * HitScores
@@ -756,6 +1433,16 @@ export interface components {
             rrf_rank?: number | null;
             /** Rerank Score */
             rerank_score?: number | null;
+        };
+        /** LLMCandidate */
+        LLMCandidate: {
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "none" | "ollama" | "openai";
+            /** Base Url */
+            base_url: string;
         };
         /** LLMCheckResponse */
         LLMCheckResponse: {
@@ -821,10 +1508,234 @@ export interface components {
              */
             timeout_seconds: number;
             /**
-             * Min Relevance
-             * @default -10.5
+             * Rewrite Follow Ups
+             * @description Let the model make follow-up questions stand alone before searching
+             * @default true
              */
-            min_relevance: number;
+            rewrite_follow_ups: boolean;
+            /**
+             * Min Relevance
+             * @description Questions whose best passage scores lower are declined. In units of the reranker. Null uses the value measured for the reranker, or no limit if there is none.
+             */
+            min_relevance?: number | null;
+        };
+        /** LocateRequest */
+        LocateRequest: {
+            /** Query */
+            query: string;
+            /** Chunk Id */
+            chunk_id: string;
+            scope?: components["schemas"]["Scope"] | null;
+        };
+        /**
+         * LocateResponse
+         * @description Where one passage stands among all others. Null means the retriever does not find it.
+         */
+        LocateResponse: {
+            passage: components["schemas"]["Passage"];
+            /** Index Size */
+            index_size: number;
+            /** Dense Rank */
+            dense_rank: number | null;
+            /** Dense Score */
+            dense_score: number | null;
+            /** Bm25 Rank */
+            bm25_rank: number | null;
+            /** Bm25 Score */
+            bm25_score: number | null;
+            /**
+             * Shared Words
+             * @description Words of the question that the passage contains
+             */
+            shared_words: string[];
+        };
+        /** MetricChange */
+        MetricChange: {
+            /** Before */
+            before: number;
+            /** After */
+            after: number;
+            /** Difference */
+            difference: number;
+            /**
+             * Low
+             * @description Lower end of the 95% interval of the difference
+             */
+            low: number;
+            /** High */
+            high: number;
+        };
+        /**
+         * OrganizeRequest
+         * @description Changes the collections and tags of several documents at once.
+         */
+        OrganizeRequest: {
+            /** Document Ids */
+            document_ids: string[];
+            /** Add Collections */
+            add_collections?: string[];
+            /** Remove Collections */
+            remove_collections?: string[];
+            /** Add Tags */
+            add_tags?: string[];
+            /** Remove Tags */
+            remove_tags?: string[];
+        };
+        /** Passage */
+        Passage: {
+            /** Key */
+            key: number;
+            /** Chunk Id */
+            chunk_id: string;
+            /** Document Id */
+            document_id: string;
+            /** Filename */
+            filename: string;
+            /** Page Number */
+            page_number: number | null;
+            /** Section */
+            section: string | null;
+            /** Chunk Index */
+            chunk_index: number;
+            /** Text */
+            text: string;
+            /** Positions */
+            positions: (components["schemas"]["PdfPositions"] | components["schemas"]["TextPositions"]) | null;
+        };
+        /** PassagesRequest */
+        PassagesRequest: {
+            /** Keys */
+            keys: number[];
+        };
+        /** PdfPositions */
+        PdfPositions: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "pdf";
+            /** Page */
+            page: number;
+            /**
+             * Rects
+             * @description Left, top, right and bottom of every line, as shares of the displayed page
+             */
+            rects: [
+                number,
+                number,
+                number,
+                number
+            ][];
+        };
+        /** Preparing */
+        Preparing: {
+            /** Done */
+            done: number;
+            /** Total */
+            total: number;
+        };
+        /** PreviewChunk */
+        PreviewChunk: {
+            /** Chunk Index */
+            chunk_index: number;
+            /** Page Number */
+            page_number: number | null;
+            /** Section */
+            section: string | null;
+            /** Text */
+            text: string;
+            /** Token Count */
+            token_count: number;
+            /** Positions */
+            positions: (components["schemas"]["PdfPositions"] | components["schemas"]["TextPositions"]) | null;
+        };
+        /** PrivacySettings */
+        PrivacySettings: {
+            /**
+             * Store Conversations
+             * @description Null until the user has chosen; nothing is stored before that
+             */
+            store_conversations?: boolean | null;
+        };
+        /** Question */
+        Question: {
+            /** Id */
+            id: string;
+            /** Question */
+            question: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "semantic" | "keyword" | "mixed" | "multi";
+            /** Evidence */
+            evidence: components["schemas"]["Evidence"][];
+            /** Expected Answer */
+            expected_answer?: string | null;
+        };
+        /** QuestionChange */
+        QuestionChange: {
+            /** Id */
+            id: string;
+            /** Question */
+            question: string;
+            /** Category */
+            category: string;
+            /**
+             * Before Rank
+             * @description Rank of the first right passage; null if missed
+             */
+            before_rank: number | null;
+            /** After Rank */
+            after_rank: number | null;
+        };
+        /**
+         * QuestionIn
+         * @description A question with the passage that answers it, marked in a document of the library.
+         */
+        QuestionIn: {
+            /** Question */
+            question: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "semantic" | "keyword" | "mixed" | "multi";
+            /** Evidence */
+            evidence: components["schemas"]["EvidenceIn"][];
+            /** Expected Answer */
+            expected_answer?: string | null;
+        };
+        /** RankedItem */
+        RankedItem: {
+            /** Key */
+            key: number;
+            /** Score */
+            score: number;
+        };
+        /** RankingsRequest */
+        RankingsRequest: {
+            /** Query */
+            query: string;
+            scope?: components["schemas"]["Scope"] | null;
+        };
+        /**
+         * RankingsResponse
+         * @description Both rankings before any setting is applied, so a client can try settings by itself.
+         */
+        RankingsResponse: {
+            /** Query */
+            query: string;
+            /** Index Size */
+            index_size: number;
+            /** Dense */
+            dense: components["schemas"]["RankedItem"][];
+            /** Bm25 */
+            bm25: components["schemas"]["RankedItem"][];
+            /** Timings Ms */
+            timings_ms: {
+                [key: string]: number;
+            };
         };
         /** RebuildResponse */
         RebuildResponse: {
@@ -841,6 +1752,22 @@ export interface components {
             message: string;
             /** Existing Document Id */
             existing_document_id?: string | null;
+        };
+        /** RerankRequest */
+        RerankRequest: {
+            /** Query */
+            query: string;
+            /** Keys */
+            keys: number[];
+        };
+        /** RerankResponse */
+        RerankResponse: {
+            /** Scores */
+            scores: {
+                [key: string]: number;
+            };
+            /** Duration Ms */
+            duration_ms: number;
         };
         /** RerankerSettings */
         RerankerSettings: {
@@ -935,6 +1862,39 @@ export interface components {
             /** @default hybrid_rerank */
             strategy: components["schemas"]["Strategy"];
         };
+        /** RunComparison */
+        RunComparison: {
+            /**
+             * Questions
+             * @description Questions that both runs answered
+             */
+            questions: number;
+            /** Metrics */
+            metrics: {
+                [key: string]: components["schemas"]["MetricChange"];
+            };
+            /**
+             * Changes
+             * @description Largest change first
+             */
+            changes: components["schemas"]["QuestionChange"][];
+            /**
+             * Settings Changed
+             * @description Settings that differ between the runs, as [before, after]
+             */
+            settings_changed: {
+                [key: string]: unknown[];
+            };
+        };
+        /** RunComparisonRequest */
+        RunComparisonRequest: {
+            /** Before */
+            before: string;
+            /** After */
+            after: string;
+            /** @description Which strategy of two benchmark runs */
+            strategy?: components["schemas"]["Strategy"] | null;
+        };
         /** RunDetail */
         RunDetail: {
             /** Id */
@@ -1024,8 +1984,26 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
+        /**
+         * Scope
+         * @description Documents to search in: those named here, in one of the collections or with one of the
+         *     tags. An empty scope means the whole library.
+         */
+        Scope: {
+            /** Documents */
+            documents?: string[];
+            /** Collections */
+            collections?: string[];
+            /** Tags */
+            tags?: string[];
+        };
         /** SearchHit */
         SearchHit: {
+            /**
+             * Key
+             * @description Identifies the passage in the rankings of the stage events
+             */
+            key: number;
             /** Rank */
             rank: number;
             /**
@@ -1048,6 +2026,28 @@ export interface components {
             /** Text */
             text: string;
             scores: components["schemas"]["HitScores"];
+            /**
+             * Positions
+             * @description Place in the original. Null if it is not known
+             */
+            positions?: (components["schemas"]["PdfPositions"] | components["schemas"]["TextPositions"]) | null;
+        };
+        /** SearchModel */
+        SearchModel: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "embedding" | "reranker";
+            /** Name */
+            name: string;
+            /**
+             * Cached
+             * @description On this computer, so no download is needed
+             */
+            cached: boolean;
+            /** Loaded */
+            loaded: boolean;
         };
         /** SearchRequest */
         SearchRequest: {
@@ -1056,6 +2056,8 @@ export interface components {
             strategy?: components["schemas"]["Strategy"] | null;
             /** @description Defaults to the saved settings */
             params?: components["schemas"]["RetrievalParams"] | null;
+            /** @description Defaults to the whole library */
+            scope?: components["schemas"]["Scope"] | null;
         };
         /** SearchResponse */
         SearchResponse: {
@@ -1082,15 +2084,36 @@ export interface components {
             retrieval?: components["schemas"]["RetrievalSettings"];
             llm?: components["schemas"]["LLMSettings"];
             evaluation?: components["schemas"]["EvaluationSettings"];
+            privacy?: components["schemas"]["PrivacySettings"];
             /** Llm Api Key Set */
             llm_api_key_set: boolean;
             /**
              * Index Stale
-             * @description The index was built with a different embedding model
+             * @description Rebuilding the library would change it
              */
             index_stale: boolean;
+            /**
+             * Stale Reasons
+             * @description What changed since the documents were indexed: the embedding model, the chunking settings, or the way this version reads documents
+             */
+            stale_reasons: ("embedding_model" | "chunking" | "pipeline")[];
+            /**
+             * Stale Documents
+             * @description Documents that were indexed before the change
+             */
+            stale_documents: number;
+            /**
+             * Reset Sections
+             * @description Saved settings that could not be read, so their defaults are used
+             */
+            reset_sections: string[];
             /** Index Embedding Model */
             index_embedding_model: string | null;
+            /**
+             * Unsuited Documents
+             * @description Documents in a language the chosen embedding model was not made for
+             */
+            unsuited_documents: number;
         };
         /**
          * SettingsUpdate
@@ -1103,6 +2126,7 @@ export interface components {
             retrieval?: components["schemas"]["RetrievalSettings"] | null;
             llm?: components["schemas"]["LLMSettings"] | null;
             evaluation?: components["schemas"]["EvaluationSettings"] | null;
+            privacy?: components["schemas"]["PrivacySettings"] | null;
             /**
              * Llm Api Key
              * @description Write-only. An empty string removes the stored key.
@@ -1148,6 +2172,53 @@ export interface components {
          * @enum {string}
          */
         Strategy: "dense" | "bm25" | "hybrid" | "hybrid_rerank";
+        /**
+         * Suggestion
+         * @description A topic that the library certainly covers, for a first question.
+         */
+        Suggestion: {
+            /**
+             * Document
+             * @description Title of the document
+             */
+            document: string;
+            /**
+             * Section
+             * @description One of its headings
+             */
+            section: string;
+        };
+        /** TextPositions */
+        TextPositions: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "text";
+            /** Ranges */
+            ranges: components["schemas"]["TextRange"][];
+        };
+        /** TextRange */
+        TextRange: {
+            /**
+             * Lines
+             * @description First and last line in the file, from 1
+             */
+            lines: [
+                number,
+                number
+            ];
+            /**
+             * Start
+             * @description Offset in the text of the element on these lines
+             */
+            start: number;
+            /**
+             * End
+             * @description Null means up to the end of the element
+             */
+            end: number | null;
+        };
         /** UploadResponse */
         UploadResponse: {
             /** Accepted */
@@ -1253,6 +2324,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocumentOut"][];
+                };
+            };
+        };
+    };
+    add_example_documents_api_documents_examples_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadResponse"];
+                };
+            };
+        };
+    };
+    organize_documents_api_documents_organize_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -1393,6 +2524,68 @@ export interface operations {
             };
         };
     };
+    preview_chunks_api_documents__document_id__preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChunkingSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChunkPreview"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_chunks_api_documents__document_id__chunks_get: {
         parameters: {
             query?: {
@@ -1432,6 +2625,104 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_original_api_documents__document_id__original_get: {
+        parameters: {
+            query?: {
+                download?: boolean;
+            };
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_reading_text_api_documents__document_id__reading_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -1518,6 +2809,48 @@ export interface operations {
             };
         };
     };
+    follow_search_api_retrieval_stream_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     compare_api_retrieval_compare_post: {
         parameters: {
             query?: never;
@@ -1538,6 +2871,174 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CompareResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    rankings_api_retrieval_rankings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RankingsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RankingsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    rerank_api_retrieval_rerank_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RerankRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RerankResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    passages_api_retrieval_passages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PassagesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Passage"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    locate_api_retrieval_locate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocateResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Validation Error */
@@ -1662,6 +3163,414 @@ export interface operations {
             };
         };
     };
+    list_conversations_api_conversations_get: {
+        parameters: {
+            query?: {
+                query?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_conversation_api_conversations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConversationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationSummary"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_all_conversations_api_conversations_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletedConversations"];
+                };
+            };
+        };
+    };
+    get_conversation_api_conversations__conversation_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_conversation_api_conversations__conversation_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_conversation_api_conversations__conversation_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConversationChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationSummary"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_conversation_api_conversations__conversation_id__export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/markdown": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_collections_api_collections_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionOut"][];
+                };
+            };
+        };
+    };
+    create_collection_api_collections_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CollectionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_collection_api_collections__collection_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                collection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_collection_api_collections__collection_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                collection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CollectionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_datasets_api_evaluation_datasets_get: {
         parameters: {
             query?: never;
@@ -1678,6 +3587,200 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DatasetInfo"][];
+                };
+            };
+        };
+    };
+    get_dataset_api_evaluation_datasets__key__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetDetail"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_question_api_evaluation_datasets__key__questions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetDetail"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_question_api_evaluation_datasets__key__questions__question_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetDetail"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    compare_evaluations_api_evaluation_compare_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunComparisonRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunComparison"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -1855,6 +3958,57 @@ export interface operations {
             };
         };
     };
+    compare_benchmarks_api_benchmark_compare_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunComparisonRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunComparison"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_benchmarks_api_benchmark_results_get: {
         parameters: {
             query?: {
@@ -2017,6 +4171,26 @@ export interface operations {
             };
         };
     };
+    search_models_api_models_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchModel"][];
+                };
+            };
+        };
+    };
     get_settings_api_settings_get: {
         parameters: {
             query?: never;
@@ -2077,7 +4251,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["LLMCandidate"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -2086,6 +4264,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LLMCheckResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suggestions_api_suggestions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Suggestion"][];
                 };
             };
         };

@@ -1,0 +1,32 @@
+# docker compose up --build, then open http://localhost:3000
+#
+# Both ports are published on this computer only. The library lives in the volume "library", apart
+# from the data/ folder of an installation without Docker.
+services:
+  backend:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: ["library:/data", "models:/models"]
+    environment:
+      # Ollama on the host. It must listen on more than 127.0.0.1 for this; see docs/docker.md.
+      RAG_LLM_BASE_URL: ${RAG_LLM_BASE_URL:-http://host.docker.internal:11434}
+      RAG_MODELS_OFFLINE: ${RAG_MODELS_OFFLINE:-false}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 10s
+      start_period: 60s
+
+  frontend:
+    build: { context: ., dockerfile: frontend/Dockerfile }
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on:
+      backend: { condition: service_healthy }
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  library:
+  models:

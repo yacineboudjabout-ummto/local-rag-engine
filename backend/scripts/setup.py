@@ -12,6 +12,7 @@ def main() -> None:
     configure_logging(config.log_level)
     container = Container(config)
     container.index.open()
+    container.index.repair()
     print(f"Database:  {config.database_path}")
     print(f"Indexes:   {config.indexes_dir} ({len(container.index)} chunks)")
     print(f"Device:    {container.models.device}")

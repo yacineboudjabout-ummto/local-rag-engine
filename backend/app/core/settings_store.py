@@ -28,6 +28,8 @@ class SettingsStore:
         self._repository = repository
         self._config = config
         self._lock = threading.Lock()
+        # Sections whose saved values could not be used, so the interface can say so.
+        self.reset_sections: list[str] = []
         self._current = self._load()
 
     @property
@@ -62,6 +64,7 @@ class SettingsStore:
                 # A saved key must not be sent to a different server.
                 self._repository.delete(_API_KEY)
             self._repository.set(_SETTINGS_KEY, updated.model_dump(mode="json"))
+            self.reset_sections = []
             self._current = updated
             return updated
 
@@ -77,11 +80,21 @@ class SettingsStore:
         )
 
     def _load(self) -> RuntimeSettings:
+        """Each section stands for itself: a value that another version wrote and this one does
+        not accept must not cost the settings that are fine."""
         stored = self._repository.get(_SETTINGS_KEY)
-        if stored is None:
-            return self._defaults()
-        try:
-            return RuntimeSettings.model_validate(stored)
-        except ValidationError as error:
-            logger.warning("Saved settings are invalid and were ignored: %s", error)
-            return self._defaults()
+        current = self._defaults()
+        if not isinstance(stored, dict):
+            return current
+        for name in RuntimeSettings.model_fields:
+            values = stored.get(name)
+            if not isinstance(values, dict):
+                continue
+            section = type(getattr(current, name))
+            known = {key: value for key, value in values.items() if key in section.model_fields}
+            try:
+                current = current.model_copy(update={name: section.model_validate(known)})
+            except ValidationError:
+                logger.warning("The saved %s settings are invalid; the defaults are used", name)
+                self.reset_sections.append(name)
+        return current
